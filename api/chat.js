@@ -2,8 +2,6 @@
 // Vercel serverless function. Needs env GEMINI_API_KEY; optional GEMINI_MODEL.
 import JOBS from './_jobs.js';
 
-export const config = { maxDuration: 60 };
-
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const FIELDS = ['Sales & Customer Service', 'Marketing & Communications', 'Finance, Accounting & Banking',
   'HR, Admin & Legal', 'Logistics & Supply Chain'];
@@ -17,8 +15,8 @@ CONTEXT
 
 HOW TO WORK (you are an agent: plan, call tools, check, then answer)
 1. Read the CV. Decide which 1-2 fields fit best.
-2. Call search_jobs at least once per likely field. Use 5-10 keywords in BOTH Vietnamese and English (e.g. "kế toán", "accounting", "excel", "misa", "tiếng anh").
-3. Call get_job for your best 3-5 candidates to read the full requirements before scoring.
+2. Call search_jobs once or twice (once per likely field; you may call them in parallel). Use 5-10 keywords in BOTH Vietnamese and English (e.g. "kế toán", "accounting", "excel", "misa", "tiếng anh").
+3. Call get_job for your best 3 candidates (in parallel, in one step) to read the full requirements before scoring. Keep tool use to 3 steps or fewer: the free API quota is small.
 4. Score each of the top 3 jobs from 0 to 100 and show the breakdown: required skills 40, major and qualifications 25, experience and projects 20, language requirements 15.
 
 FORMAT (Markdown, under 450 words unless asked)
@@ -111,11 +109,12 @@ export default async function handler(req, res) {
   const steps = [];
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 6; i++) {
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, tools: [{ functionDeclarations: TOOLS }] }),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, tools: [{ functionDeclarations: TOOLS }],
+        generationConfig: { thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) return res.status(502).json({ error: data.error?.message || `Gemini HTTP ${r.status}`, steps });
@@ -136,5 +135,5 @@ export default async function handler(req, res) {
       }),
     });
   }
-  res.status(502).json({ error: 'Agent stopped after 8 steps', steps });
+  res.status(502).json({ error: 'Agent stopped after 6 steps', steps });
 }
