@@ -37,6 +37,9 @@
   header { max-width: 1180px; margin: auto; padding: 28px 24px 4px; }
   .brand { display: flex; align-items: center; gap: 10px; }
   header h1 { margin: 0; font: 700 30px/1.1 var(--display); letter-spacing: -0.02em; }
+  .theme { margin-left: auto; display: flex; gap: 2px; padding: 3px; background: var(--soft); border-radius: 999px; }
+  .theme button { padding: 6px 12px; border-radius: 999px; font-size: 13px; color: var(--muted); }
+  .theme button[aria-pressed=true] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px #0002; }
   .tag { font: 500 12px/1 var(--display); background: var(--mint); color: var(--mint-ink); padding: 6px 10px; border-radius: 999px; }
   header p { margin: 8px 0 0; color: var(--muted); max-width: 68ch; }
   main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 20px; align-items: start; max-width: 1180px; margin: auto; padding: 18px 24px 40px; }
@@ -113,7 +116,8 @@
 </head>
 <body>
 <header data-enter>
-  <div class="brand"><h1>CV Fit</h1><span class="tag">AI career agent</span></div>
+  <div class="brand"><h1>CV Fit</h1><span class="tag">AI career agent</span>
+    <div class="theme" role="group" aria-label="Theme"><button data-th="light">Light</button><button data-th="dark">Dark</button><button data-th="">Auto</button></div></div>
   <p>For Vietnamese business students: paste your CV, get the 3 best-fit internships from 300 real job posts, your skill gaps and how to close them.</p>
 </header>
 <main>
@@ -215,6 +219,15 @@ Soft skills: friendly, good at talking with people.`,
 };
 
 const $ = (id) => document.getElementById(id);
+
+// Theme: Light / Dark / Auto (follows the device or the Claude viewer), remembered in this browser.
+function theme(t) {
+  if (t) document.documentElement.dataset.theme = t; else if (t === '') delete document.documentElement.dataset.theme;
+  document.querySelectorAll('[data-th]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.th === (t ?? '')));
+  try { localStorage.setItem('cvfit-theme', t ?? ''); } catch {}
+}
+document.querySelectorAll('[data-th]').forEach((b) => b.onclick = () => theme(b.dataset.th));
+{ let t = ''; try { t = localStorage.getItem('cvfit-theme') || ''; } catch {} theme(t || null); }
 const history = []; // [{role:'user'|'model', text}]
 
 // ---- Motion (Animate UI tokens, vanilla): springs become CSS linear() curves ----
