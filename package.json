@@ -1,0 +1,1 @@
+{ "name": "cv-fit", "private": true, "type": "module", "engines": { "node": ">=20" }, "scripts": { "test": "node check.mjs" } }

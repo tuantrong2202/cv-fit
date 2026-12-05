@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV Fit: AI career agent for business students</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5d6678; --line:#dde2ea; --bg:#f6f7fb; --accent:#1f5eff; --soft:#eef3ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:20px 24px 8px; max-width:1180px; margin:auto; }
+  header h1 { margin:0; font-size:24px; } header p { margin:4px 0 0; color:var(--muted); }
+  main { display:grid; grid-template-columns:minmax(300px,380px) 1fr; gap:20px; padding:16px 24px 32px; max-width:1180px; margin:auto; }
+  @media (max-width:860px) { main { grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
+  label { display:block; font-weight:600; margin:10px 0 4px; font-size:14px; }
+  textarea, select, input { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  textarea { min-height:260px; resize:vertical; }
+  button { font:inherit; border:0; border-radius:8px; padding:9px 14px; cursor:pointer; }
+  .primary { background:var(--accent); color:#fff; font-weight:600; width:100%; margin-top:12px; }
+  .primary:disabled { opacity:.5; cursor:wait; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; } .chip { background:var(--soft); color:var(--accent); padding:5px 10px; font-size:13px; }
+  .note { color:var(--muted); font-size:13px; margin-top:10px; }
+  #thread { display:flex; flex-direction:column; gap:12px; min-height:300px; }
+  .msg { border-radius:12px; padding:12px 16px; overflow-x:auto; }
+  .user { background:var(--soft); align-self:flex-end; max-width:85%; white-space:pre-wrap; }
+  .model { background:#fff; border:1px solid var(--line); }
+  .model h2, .model h3 { font-size:16px; margin:14px 0 6px; } .model h2:first-child { margin-top:0; }
+  .model table { border-collapse:collapse; margin:6px 0; font-size:14px; } .model th, .model td { border:1px solid var(--line); padding:5px 8px; text-align:left; vertical-align:top; }
+  .model th { background:var(--bg); }
+  .steps { font-size:13px; color:var(--muted); margin:0 0 8px; } .steps summary { cursor:pointer; }
+  .error { color:#b42318; }
+  #followup { display:flex; gap:8px; margin-top:12px; } #followup input { flex:1; } #followup button { background:var(--ink); color:#fff; }
+  .empty { color:var(--muted); text-align:center; margin-top:80px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CV Fit</h1>
+  <p>AI career agent for Vietnamese business students: paste your CV, get the 3 best-fit internships from 300 real job posts, your skill gaps and how to close them.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="chips" aria-label="Sample CVs">
+      <button class="chip" data-cv="A">Sample: Accounting</button>
+      <button class="chip" data-cv="B">Sample: Marketing</button>
+      <button class="chip" data-cv="C">Sample: weak fit</button>
+    </div>
+    <label for="cv">Your CV (text)</label>
+    <textarea id="cv" placeholder="Paste your CV here: major, year, skills, experience, projects, languages…"></textarea>
+    <label for="field">Preferred field (optional)</label>
+    <select id="field">
+      <option value="">Any field</option>
+      <option>Sales &amp; Customer Service</option><option>Marketing &amp; Communications</option>
+      <option>Finance, Accounting &amp; Banking</option><option>HR, Admin &amp; Legal</option><option>Logistics &amp; Supply Chain</option>
+    </select>
+    <label for="city">Preferred city (optional)</label>
+    <input id="city" placeholder="e.g. Hà Nội, Hồ Chí Minh">
+    <button class="primary" id="go">Find my matches</button>
+    <p class="note">Do not paste your phone number, email or address: the agent does not need them. Job data: VietJobs (TopCV, 2025 snapshot), so check the live post before applying.</p>
+  </section>
+  <section>
+    <div id="thread"><p class="empty">Your matches will appear here.</p></div>
+    <form id="followup" hidden>
+      <input id="ask" placeholder="Ask a follow-up, e.g. “show me 3 more jobs in Hà Nội”" autocomplete="off">
+      <button>Send</button>
+    </form>
+  </section>
+</main>
+<script>
+const SAMPLES = {
+  A: `Third-year student, Accounting & Auditing, Hanoi.
+Skills: Excel (VLOOKUP, SUMIFS, PivotTable, basic charts); MISA accounting software (used in class); Google Workspace; English: IELTS 6.5.
+Experience:
+- Treasurer, Finance Club (09/2025 – now): keep the club's income and expense book for 40 members; prepare a monthly report for the club leader.
+- Part-time cashier, a coffee shop (06/2025 – 08/2025): count cash at the end of each shift, match it with the sales report.
+Projects: class project, built an Excel model to track inventory for a small shop (100 items, monthly in/out/stock report).
+Soft skills: careful, honest, works well in a team.`,
+  B: `Fourth-year student, Marketing, Ho Chi Minh City.
+Skills: content writing for Facebook and TikTok; Canva, CapCut; Google Analytics (basic, Google Skillshop certificate); using ChatGPT and Gemini to brainstorm content ideas; English: good reading and writing.
+Experience:
+- Content intern, a small local marketing agency (03/2026 – 05/2026): wrote 3 posts per week for 2 food and beverage clients.
+- Admin, a student TikTok page about study tips (2025 – now): grew it to 5,000 followers.
+Soft skills: creative, meets deadlines, likes learning new tools.`,
+  C: `Second-year student, International Business, Hanoi.
+Skills: Microsoft Word and PowerPoint; English: B2.
+Experience: volunteer at a university job fair (one day, 2025): guided visitors to company booths.
+Wants: an internship in Logistics & Supply Chain.
+Soft skills: friendly, good at talking with people.`,
+};
+
+const $ = (id) => document.getElementById(id);
+const history = []; // [{role:'user'|'model', text}]
+
+document.querySelectorAll('[data-cv]').forEach((b) => b.onclick = () => { $('cv').value = SAMPLES[b.dataset.cv]; });
+
+// Minimal Markdown: headings, bold, code, lists, tables. Text is escaped first, so model output can't inject HTML.
+function md(src) {
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out = []; let list = false, table = false;
+  const flush = () => { if (list) out.push('</ul>'); if (table) out.push('</table>'); list = table = false; };
+  for (const line of src.split('\n')) {
+    const t = line.trim();
+    if (t.startsWith('|')) {
+      const cells = t.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (cells.every((c) => /^:?-{2,}:?$/.test(c))) continue;
+      const tag = table ? 'td' : 'th';
+      if (!table) { flush(); out.push('<table>'); table = true; }
+      out.push('<tr>' + cells.map((c) => `<${tag}>${inline(c)}</${tag}>`).join('') + '</tr>');
+      continue;
+    }
+    if (/^[-*•]\s+/.test(t)) {
+      if (table) flush();
+      if (!list) { out.push('<ul>'); list = true; }
+      out.push('<li>' + inline(t.replace(/^[-*•]\s+/, '')) + '</li>');
+      continue;
+    }
+    flush();
+    const h = t.match(/^(#{1,4})\s+(.*)/);
+    if (h) out.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`);
+    else if (t) out.push('<p>' + inline(t) + '</p>');
+  }
+  flush();
+  return out.join('');
+}
+
+function add(role, html) {
+  const empty = document.querySelector('.empty'); if (empty) empty.remove();
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  if (role === 'user') div.textContent = html; else div.innerHTML = html;
+  $('thread').append(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return div;
+}
+
+async function send(text) {
+  history.push({ role: 'user', text });
+  add('user', text.length > 300 ? text.slice(0, 300) + '…' : text);
+  const box = add('model', '<p class="steps">CV Fit is reading your CV and searching 300 job posts…</p>');
+  $('go').disabled = true;
+  try {
+    const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: history }) });
+    const data = await r.json();
+    const steps = (data.steps || []).map((s) => `<li>${s.tool}(${md(JSON.stringify(s.args)).replace(/<\/?p>/g, '')}) → ${md(String(s.result)).replace(/<\/?p>/g, '')}</li>`).join('');
+    const stepsHtml = steps ? `<details class="steps"><summary>Agent steps (${data.steps.length} tool calls)</summary><ul>${steps}</ul></details>` : '';
+    if (!r.ok) throw new Error(data.error || 'Request failed');
+    history.push({ role: 'model', text: data.text });
+    box.innerHTML = stepsHtml + md(data.text);
+    $('followup').hidden = false;
+  } catch (e) {
+    history.pop();
+    box.innerHTML = `<p class="error">Sorry, something went wrong: ${md(e.message).replace(/<\/?p>/g, '')}. Please try again.</p>`;
+  } finally { $('go').disabled = false; }
+}
+
+$('go').onclick = () => {
+  const cv = $('cv').value.trim();
+  if (!cv) return $('cv').focus();
+  const prefs = [$('field').value && `Preferred field: ${$('field').value}.`, $('city').value.trim() && `Preferred city: ${$('city').value.trim()}.`].filter(Boolean).join(' ');
+  history.length = 0; $('thread').innerHTML = '';
+  send(`Match my CV. ${prefs || 'No field or city preference.'}\n\nCV:\n${cv}`);
+};
+$('followup').onsubmit = (e) => { e.preventDefault(); const q = $('ask').value.trim(); if (q) { $('ask').value = ''; send(q); } };
+</script>
+</body>
+</html>
