@@ -95,6 +95,15 @@ export function getJob({ job_id } = {}) {
 
 const run = (name, args) => (name === 'search_jobs' ? searchJobs(args) : name === 'get_job' ? getJob(args) : { error: 'Unknown tool' });
 
+// Free-tier Gemini often answers 429/503 ("high demand"): retry the same call twice with a short wait.
+async function gemini(url, opts) {
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch(url, opts);
+    if (![429, 500, 503].includes(r.status) || attempt === 2) return r;
+    await new Promise((ok) => setTimeout(ok, 4000 * (attempt + 1)));
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'Server is missing GEMINI_API_KEY' });
@@ -110,7 +119,7 @@ export default async function handler(req, res) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
   for (let i = 0; i < 6; i++) {
-    const r = await fetch(url, {
+    const r = await gemini(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, tools: [{ functionDeclarations: TOOLS }],

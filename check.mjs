@@ -23,3 +23,11 @@ assert.equal(out.steps[0].tool, 'search_jobs');
 assert.equal(sent[1].contents[1].parts[0].thoughtSignature, 'sig1', 'signature sent back');
 assert(sent[1].contents[2].parts[0].functionResponse.response.result.jobs.length > 0);
 console.log('ok', fin.total_matched, 'finance jobs in Hanoi matched;', fin.jobs.slice(0, 3).map((j) => j.job_id + ' ' + j.job_title).join(' | '));
+
+// Retry on 503 then succeed.
+const seq = [{ ok: false, status: 503, json: async () => ({ error: { message: 'high demand' } }) },
+  { ok: true, status: 200, json: async () => ({ candidates: [{ content: { role: 'model', parts: [{ text: 'hello' }] } }] }) }];
+globalThis.fetch = async () => seq.shift();
+await handler({ method: 'POST', body: { messages: [{ role: 'user', text: 'Hi' }] } }, res);
+assert.equal(out.text, 'hello', 'retried after 503');
+console.log('ok retry');
