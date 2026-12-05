@@ -3,7 +3,7 @@
 import { getJob } from './_tools.js';
 import { jobText } from '../cv.js';
 
-const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', bull: '•', hellip: '…', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“' };
 const decode = (s) => s.replace(/&(#x?[\da-f]+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(parseInt(e.slice(1).replace(/^x/i, '0x'))) : ENT[e.toLowerCase()] ?? m));
 const strip = (h) => decode(h.replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, ' ')
   .replace(/<br\s*\/?>|<\/(p|div|li|h\d|tr|section|ul|ol)>/gi, '\n').replace(/<li[^>]*>/gi, '- ').replace(/<[^>]+>/g, ' '))
@@ -40,7 +40,8 @@ export default async function handler(req, res) {
   try {
     const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; CVFitBot/1.0; student project)', 'accept-language': 'en,vi;q=0.8' }, signal: AbortSignal.timeout(10000) });
     const text = pageText((await r.text()).slice(0, 3e6)).slice(0, 15000);
-    const walled = loginOnly || !r.ok || text.length < 300 || /\b(sign in|log in|join now)\b|đăng nhập/i.test(text.slice(0, 400));
+    // Every site's menu says "Sign in", so only a login-only site, an error page or an almost empty page counts as walled.
+    const walled = loginOnly || !r.ok || text.length < 300;
     res.json({ text, walled, status: r.status });
   } catch (e) {
     res.status(502).json({ error: `Could not read the link (${e.name === 'TimeoutError' ? 'timed out' : e.message})`, walled: loginOnly });

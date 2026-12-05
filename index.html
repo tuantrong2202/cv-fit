@@ -495,7 +495,7 @@ async function readLink(input, target) {
     const r = await fetch('/api/fetch?url=' + encodeURIComponent(v));
     const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
     if (d.walled) note = /linkedin\.com\/in\//i.test(v) ? 'LinkedIn profiles need a login: on LinkedIn open your profile → Resources → Save to PDF, then upload that PDF, or copy your About and Experience here.'
-      : 'This page needs a login or hides its text: copy what you need and paste it below.';
+      : `This site ${d.status === 403 || d.status === 429 ? 'blocks automatic reading' : 'needs a login or hides its text'}: open it, copy the job description and paste it below.`;
     if (!r.ok && !d.walled) throw new Error(d.error);
     if (!d.walled) text = d.text;
   }

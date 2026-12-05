@@ -40,7 +40,11 @@ Role | MM/YYYY – Present
 **Languages:** English (IELTS x.x), Vietnamese (native)
 **Interests:** ...`;
 
-const RULES = `Never invent facts: every number, task, skill, tool, certificate, date and claim must come from the material given. You may reword, merge, reorder and cut. If contact details are missing, write the placeholder line "email | phone | city | linkedin.com/in/..." so the student fills it in.`;
+const RULES = `Never invent facts: every number, task, skill, tool, certificate, date and claim must come from the material given. You may reword, merge, reorder and cut.
+- One bullet per fact in the source: never more bullets than the source has facts for that role.
+- No added results, purposes or qualities: no "100% accuracy", "to ensure…", "to inform…", "high-volume", "advanced", "comprehensive", "streamlined", "collaborated with…" unless the source says so. A plain true bullet beats an impressive false one.
+- Keep the student's own numbers exactly (40 members, 100 items, IELTS 6.5).
+- Missing details (name, university, dates, contact) become placeholders the student fills in, e.g. "email | phone | city | linkedin.com/in/...".`;
 
 export const buildPrompt = (raw, lang) => `You turn a student's CV into a clean one-page CV in the Harvard style.
 ${CV_FORMAT}
@@ -55,7 +59,14 @@ ${raw.slice(0, 40000)}`;
 export const tailorPrompt = (cv, jd, extra, lang) => `You tailor a student's CV to one job, honestly.
 ${CV_FORMAT}
 
-Rules: ${RULES} Put what the job asks for first: reorder sections and bullets, reword bullets with the job's own keywords where they are TRUE for the student, drop what is irrelevant to keep one page. Facts from EXTRA PROFILE TEXT (the student's own LinkedIn, Facebook or portfolio) may be added only if they clearly describe the student. Write in ${lang === 'keep' ? 'the language of the CV' : lang}.
+Rules: ${RULES}
+Make real, visible changes, all of them true:
+- Move what the job asks for up: e.g. Skills right after Education when the job lists tools the student has; the most relevant role or project first inside a section; the most relevant bullet first inside a role.
+- Reword bullets with the job's own keywords where they describe what the student really did (e.g. "reconciled" for cash checking, "bookkeeping" for keeping an income and expense book). Translate the job's Vietnamese terms into the CV's language.
+- Add a first section "## Summary" (1-2 lines, aimed at this job, only true facts).
+- Never copy a skill, tool or language from the job into the CV unless the CV or profile text already shows it: a missing one goes to "gaps". Keep the source's level ("used in class" stays "coursework", not "proficient").
+- Drop or shorten what does not help this job, to keep one page.
+- fit_after scores the CV you return, not the student's potential: if you changed little, it stays close to fit_before. Facts from EXTRA PROFILE TEXT (the student's own LinkedIn, Facebook or portfolio) may be added only if they clearly describe the student. Write in ${lang === 'keep' ? 'the language of the CV' : lang}.
 
 Reply with only JSON: {"cv": "<tailored CV Markdown>", "fit_before": 0-100, "fit_after": 0-100, "changes": ["<what you changed and why>", ...], "gaps": ["<requirement the CV does not show> → <how to close it in 1-4 weeks>", ...]}
 
