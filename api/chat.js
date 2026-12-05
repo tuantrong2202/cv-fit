@@ -17,6 +17,23 @@ async function gemini(url, opts) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'Server is missing GEMINI_API_KEY' });
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+  const headers = { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY };
+  const thinkingConfig = { thinkingLevel: process.env.GEMINI_THINKING || 'low' };
+
+  // CV Studio: one prompt (+ optional CV photo) in, one JSON value out. No tools.
+  if (typeof req.body?.prompt === 'string') {
+    const parts = [{ text: req.body.prompt.slice(0, 80000) }];
+    const img = req.body.image;
+    if (img?.data && /^image\/(png|jpeg|webp)$/.test(img.mime)) parts.push({ inline_data: { mime_type: img.mime, data: String(img.data) } });
+    const r = await gemini(url, { method: 'POST', headers, body: JSON.stringify({ contents: [{ role: 'user', parts }],
+      generationConfig: { responseMimeType: 'application/json', thinkingConfig } }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) return res.status(502).json({ error: data.error?.message || `Gemini HTTP ${r.status}` });
+    const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join('');
+    try { return res.json({ data: JSON.parse(text) }); } catch { return res.status(502).json({ error: 'The model did not return valid JSON, please try again' }); }
+  }
+
   const messages = req.body?.messages;
   if (!Array.isArray(messages) || !messages.length) return res.status(400).json({ error: 'messages required' });
 
@@ -26,14 +43,13 @@ export default async function handler(req, res) {
     parts: [{ text: String(m.text || '').slice(0, 8000) }],
   }));
   const steps = [];
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
   for (let i = 0; i < 6; i++) {
     const r = await gemini(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      headers,
       body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, tools: [{ functionDeclarations: TOOLS }],
-        generationConfig: { thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
+        generationConfig: { thinkingConfig } }),
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) return res.status(502).json({ error: data.error?.message || `Gemini HTTP ${r.status}`, steps });

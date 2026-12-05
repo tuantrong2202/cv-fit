@@ -85,6 +85,24 @@
   @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
   .error { color: var(--err); }
   #followup { display: flex; gap: 8px; margin-top: 14px; } #followup[hidden] { display: none; } #followup input { flex: 1; background: var(--card); }
+  .upload { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; color: var(--muted); cursor: pointer; text-align: center; transition: border-color .2s ease, background-color .2s ease; }
+  .upload b { color: var(--ink); } .upload:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .upload.over { border-color: var(--ink); background: var(--soft); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 14px; padding: 4px; background: var(--soft); border-radius: 12px; width: fit-content; }
+  .tabs button { padding: 8px 16px; font: 600 14px var(--display); color: var(--muted); }
+  .tabs button[aria-selected=true] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px #0002; }
+  .panel { display: grid; gap: 14px; }
+  .inrow { display: flex; gap: 8px; } .inrow input { flex: 1; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; }
+  textarea.short { min-block-size: 5lh; max-block-size: 30vh; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .btnrow .primary { width: auto; margin: 0; flex: 1 1 200px; }
+  .card details summary { cursor: pointer; font: 700 16px var(--display); margin-top: 4px; }
+  .edhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .edhead h2 { margin: 0; font: 700 18px var(--display); }
+  #md { font: 13px/1.5 ui-monospace, Consolas, monospace; min-block-size: 14lh; max-block-size: 60vh; }
+  .paper { background: light-dark(#e6e6e0, #24272b); border-radius: 12px; padding: 14px; overflow: auto; max-height: 85vh; margin-top: 12px; }
+  .paper .cv { box-shadow: 0 1px 6px #0003; }
+  #report:empty { display: none; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (prefers-reduced-motion: reduce) {
     button:active:not(:disabled) { transform: none; }
@@ -105,6 +123,7 @@
       <button class="chip" data-cv="B">Sample: Marketing</button>
       <button class="chip" data-cv="C">Sample: weak fit</button>
     </div>
+    <label class="upload" id="drop"><input type="file" id="file" class="sr" accept=".pdf,.docx,.txt,.md,.html,.png,.jpg,.jpeg,.webp"><span><b>Upload your CV</b> or drop it here<br>PDF, Word (.docx), TXT, Markdown or a photo</span></label>
     <label for="cv">Your CV (text)</label>
     <textarea id="cv" placeholder="Paste your CV here: major, year, skills, experience, projects, languages…"></textarea>
     <label for="field">Preferred field (optional)</label>
@@ -119,11 +138,57 @@
     <p class="note">Do not paste your phone number, email or address: the agent does not need them. Job data: VietJobs (TopCV, 2025 snapshot), so check the live post before applying.</p>
   </section>
   <section data-enter>
-    <div id="thread"><p class="empty"><b>Your matches will appear here</b>Pick a sample CV or paste your own, then press Find my matches.</p></div>
-    <form id="followup" hidden>
-      <input id="ask" placeholder="Ask a follow-up, e.g. “show me 3 more jobs in Hà Nội”" autocomplete="off" aria-label="Follow-up question">
-      <button>Send</button>
-    </form>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-match" aria-controls="p-match" aria-selected="true">Matches</button>
+      <button role="tab" id="t-studio" aria-controls="p-studio" aria-selected="false">CV Studio</button>
+    </div>
+    <div id="p-match" role="tabpanel" aria-labelledby="t-match">
+      <div id="thread"><p class="empty"><b>Your matches will appear here</b>Pick a sample CV, upload or paste your own, then press Find my matches.</p></div>
+      <form id="followup" hidden>
+        <input id="ask" placeholder="Ask a follow-up, e.g. “show me 3 more jobs in Hà Nội”" autocomplete="off" aria-label="Follow-up question">
+        <button>Send</button>
+      </form>
+    </div>
+    <div id="p-studio" role="tabpanel" aria-labelledby="t-studio" class="panel" hidden>
+      <div class="card">
+        <div class="grid2">
+          <div><label for="tpl">Template</label><select id="tpl"></select></div>
+          <div><label for="lang">CV language</label><select id="lang"><option value="keep">Same as my CV</option><option>English</option><option>Vietnamese</option></select></div>
+        </div>
+        <div class="btnrow">
+          <button class="primary" id="build">Build my CV from the text on the left</button>
+          <button class="chip" id="blank">Start from a blank template</button>
+        </div>
+        <details>
+          <summary>Tailor it to a job</summary>
+          <label for="jdlink">Job link, or a job ID from Matches (e.g. J134)</label>
+          <div class="inrow"><input id="jdlink" placeholder="https://www.topcv.vn/viec-lam/… or J134" autocomplete="off"><button class="chip" id="jdread">Read</button></div>
+          <label for="jd">Job description</label>
+          <textarea id="jd" class="short" placeholder="Read a link above or paste the job description here"></textarea>
+          <label for="prolink">Your own profiles: LinkedIn, Facebook, portfolio (optional)</label>
+          <div class="inrow"><input id="prolink" placeholder="https://linkedin.com/in/your-name" autocomplete="off"><button class="chip" id="proread">Read</button></div>
+          <textarea id="extra" class="short" placeholder="Extra facts about you. LinkedIn and Facebook need a login, so copy your About, Experience and Skills here (or LinkedIn: Profile → Resources → Save to PDF, then upload that PDF on the left)."></textarea>
+          <div class="btnrow"><button class="primary" id="tailor">Tailor my CV to this job</button></div>
+        </details>
+        <p id="smsg" class="note" role="status"></p>
+        <div id="report" class="msg model"></div>
+      </div>
+      <div class="card">
+        <div class="edhead">
+          <h2>Your CV</h2>
+          <div class="chips" aria-label="Export">
+            <button class="chip" data-ex="pdf">PDF</button><button class="chip" data-ex="docx">Word</button><button class="chip" data-ex="html">HTML</button>
+            <button class="chip" data-ex="md">Markdown</button><button class="chip" data-ex="txt">TXT</button><button class="chip" id="copy">Copy</button>
+            <button class="chip" id="usecv">Use for matching</button>
+          </div>
+        </div>
+        <details><summary>Edit the text (CV Markdown)</summary>
+          <p class="note"><code>#</code> name, <code>##</code> section, <code>### Organization | City</code>, next line <code>Role | Dates</code>, <code>-</code> bullet, <code>**bold**</code>.</p>
+          <textarea id="md" spellcheck="true" aria-label="CV Markdown"></textarea>
+        </details>
+        <div class="paper" id="preview"></div>
+      </div>
+    </div>
     <p id="status" class="sr" role="status"></p>
   </section>
 </main>
@@ -293,6 +358,169 @@ $('go').onclick = () => {
   send(`Match my CV. ${prefs || 'No field or city preference.'}\n\nCV:\n${cv}`);
 };
 $('followup').onsubmit = (e) => { e.preventDefault(); const q = $('ask').value.trim(); if (q) { $('ask').value = ''; send(q); } };
+
+// ================= CV Studio =================
+const CV = import('./cv.js');
+const inClaude = () => !!window.claude?.use;
+const errText = (e) => e?.code === 'not_granted' ? 'Claude was not allowed for this page' : (e?.message || e?.code || String(e));
+
+function tab(name) {
+  for (const t of ['match', 'studio']) {
+    $('t-' + t).setAttribute('aria-selected', t === name);
+    $('p-' + t).hidden = t !== name;
+  }
+  enter([$('p-' + name)]);
+}
+$('t-match').onclick = () => tab('match');
+$('t-studio').onclick = () => tab('studio');
+$('go').addEventListener('click', () => tab('match'));
+
+const smsg = (s, err) => { $('smsg').textContent = s; $('smsg').classList.toggle('error', !!err); };
+let draft; try { draft = localStorage.getItem('cvfit-md'); } catch {}
+
+CV.then(({ TEMPLATES, CV_CSS, BLANK }) => {
+  document.head.append(Object.assign(document.createElement('style'), { textContent: CV_CSS }));
+  $('tpl').innerHTML = Object.entries(TEMPLATES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  setMD(draft || BLANK);
+});
+
+async function setMD(text) {
+  $('md').value = text;
+  await preview();
+  enter($('preview').children);
+}
+async function preview() {
+  const { parseCV, cvHTML } = await CV;
+  $('preview').innerHTML = cvHTML(parseCV($('md').value), $('tpl').value || 'harvard');
+  try { localStorage.setItem('cvfit-md', $('md').value); } catch {}
+}
+let raf; $('md').oninput = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(preview); };
+$('tpl').onchange = () => preview().then(() => enter($('preview').children));
+$('blank').onclick = async () => setMD((await CV).BLANK);
+
+// One prompt in, one JSON value out: Claude on claude.ai, Gemini (/api/chat) on Vercel.
+async function askJSON(prompt, image) {
+  const sample = inClaude() ? await window.claude.use('sample') : null;
+  if (sample) return sample.json(prompt, image ? { images: [image], cache: false } : { cache: false });
+  const body = { prompt };
+  if (image) {
+    if (image.size > 3e6) throw new Error('Photo is over 3 MB: crop it or use a smaller one');
+    body.image = { mime: image.type, data: await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(image); }) };
+  }
+  const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+  if (!r.ok) throw new Error(d.error || 'Request failed');
+  return d.data;
+}
+
+async function running(btn, label, job) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+  try { return await job(); } catch (e) { smsg('Sorry: ' + errText(e) + '.', true); } finally { btn.disabled = false; btn.textContent = old; }
+}
+
+// ---- upload: PDF / DOCX / TXT / MD / HTML as text; photos and scanned PDFs are read by the AI ----
+async function pdfPageImage() { // first page of the last scanned PDF as PNG
+  const page = await window._scan.getPage(1), vp = page.getViewport({ scale: 2 });
+  const c = Object.assign(document.createElement('canvas'), { width: vp.width, height: vp.height });
+  await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}
+async function upload(file) {
+  if (!file) return;
+  const box = $('drop').querySelector('span'), old = box.innerHTML;
+  box.textContent = `Reading ${file.name}…`;
+  try {
+    const { readFile } = await CV;
+    let { text, image, scanned } = await readFile(file);
+    if (scanned) { window._scan = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; image = await pdfPageImage(); }
+    if (image) {
+      box.textContent = 'Reading the photo with AI…';
+      text = String((await askJSON('This image is a CV. Transcribe all of its text in reading order, keeping headings and bullet points (use "- " for bullets). Reply with only JSON: {"text": "<the CV text>"}', image))?.text || '');
+    }
+    if (!text.trim()) throw new Error('no text found in this file');
+    $('cv').value = text.trim();
+    enter([$('cv')]);
+    box.innerHTML = old;
+    smsg(`Loaded ${file.name}. Press Build my CV to put it in a template.`);
+  } catch (e) { box.innerHTML = old; smsg(`Could not read ${file.name}: ${errText(e)}.`, true); tab('studio'); }
+}
+$('file').onchange = (e) => { upload(e.target.files[0]); e.target.value = ''; };
+const drop = $('drop');
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); upload(e.dataTransfer.files[0]); };
+
+// ---- build + tailor ----
+$('build').onclick = () => running($('build'), 'Building your CV…', async () => {
+  const raw = $('cv').value.trim();
+  if (!raw) { smsg('Paste or upload your CV on the left first, or start from a blank template.', true); return $('cv').focus(); }
+  const { buildPrompt } = await CV;
+  smsg('Building your CV… this takes 10–60 seconds.');
+  const d = await askJSON(buildPrompt(raw, $('lang').value));
+  if (!d?.cv) throw new Error('the answer had no CV');
+  await setMD(d.cv);
+  report([['What I did', d.notes]]);
+  smsg('Done. Check every line, fill in your contact details, then export.');
+});
+
+$('tailor').onclick = () => running($('tailor'), 'Tailoring…', async () => {
+  const jd = $('jd').value.trim();
+  if (!jd) { smsg('Add the job description first: read a link, a job ID, or paste it.', true); return $('jd').focus(); }
+  const { tailorPrompt } = await CV;
+  smsg('Tailoring your CV to this job… this takes 10–60 seconds.');
+  const d = await askJSON(tailorPrompt($('md').value, jd, $('extra').value.trim(), $('lang').value));
+  if (!d?.cv) throw new Error('the answer had no CV');
+  await setMD(d.cv);
+  const fit = Number.isFinite(+d.fit_before) && Number.isFinite(+d.fit_after) ? `| Fit before | Fit after |\n|---|---|\n| **${+d.fit_before}/100** | **${+d.fit_after}/100** |` : '';
+  report([['What changed', d.changes], ['Still missing, and how to close it', d.gaps]], fit);
+  smsg('Done. Read the changes, check that every line is true, then export.');
+});
+
+async function report(parts, head = '') {
+  const lines = [head, ...parts.filter(([, a]) => Array.isArray(a) && a.length).map(([t, a]) => `### ${t}\n${a.map((x) => '- ' + String(x)).join('\n')}`)];
+  $('report').innerHTML = md(lines.join('\n\n'));
+  enter($('report').children); scores($('report'));
+}
+
+// ---- links: job post URL / job ID / own profiles ----
+async function readLink(input, target) {
+  const v = input.value.trim(); if (!v) return input.focus();
+  let text = '', note = '';
+  if (/^j\d{1,3}$/i.test(v)) {
+    if (inClaude()) { const [{ getJob }, { jobText }] = await Promise.all([import('./api/_tools.js'), CV]); const j = getJob({ job_id: v }); if (j.error) throw new Error(j.error); text = jobText(j); }
+    else { const r = await fetch('/api/fetch?job=' + encodeURIComponent(v)); const d = await r.json(); if (!r.ok) throw new Error(d.error); text = d.text; }
+  } else if (!/^https?:\/\//i.test(v)) throw new Error('a link starts with https://');
+  else if (inClaude()) throw new Error('links cannot be opened inside Claude. Open the page, select all (Ctrl+A), copy and paste it below');
+  else {
+    const r = await fetch('/api/fetch?url=' + encodeURIComponent(v));
+    const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+    if (d.walled) note = /linkedin\.com\/in\//i.test(v) ? 'LinkedIn profiles need a login: on LinkedIn open your profile → Resources → Save to PDF, then upload that PDF, or copy your About and Experience here.'
+      : 'This page needs a login or hides its text: copy what you need and paste it below.';
+    if (!r.ok && !d.walled) throw new Error(d.error);
+    if (!d.walled) text = d.text;
+  }
+  if (text) { target.value = (target.value.trim() ? target.value.trim() + '\n\n' : '') + text; enter([target]); }
+  smsg(note || `Read ${text.length.toLocaleString()} characters. Check them below.`, !!note);
+}
+$('jdread').onclick = () => running($('jdread'), '…', () => readLink($('jdlink'), $('jd')));
+$('proread').onclick = () => running($('proread'), '…', () => readLink($('prolink'), $('extra')));
+
+// ---- export ----
+async function saveFile(filename, data) {
+  const dl = inClaude() ? await window.claude.use('downloads') : null;
+  if (dl) return dl.save({ filename, data }).catch((e) => { if (e.code !== 'declined') throw e; });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'text/plain;charset=utf-8' })), download: filename });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+document.querySelectorAll('[data-ex]').forEach((b) => b.onclick = () => running(b, '…', async () => {
+  const m = await CV, cv = m.parseCV($('md').value), tpl = $('tpl').value;
+  const base = (m.cvText(cv).split('\n')[0].normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'my') + '-CV';
+  const ex = b.dataset.ex;
+  const data = ex === 'pdf' ? await m.cvPdf(cv, tpl) : ex === 'docx' ? await m.cvDocx(cv, tpl) : ex === 'html' ? m.htmlFile(cv, tpl) : ex === 'md' ? $('md').value : m.cvText(cv);
+  await saveFile(`${base}.${ex}`, data);
+}));
+$('copy').onclick = () => navigator.clipboard.writeText($('md').value).then(() => smsg('CV text copied.'), () => smsg('Copy was blocked: select the text in the editor and copy it.', true));
+$('usecv').onclick = async () => { const m = await CV; $('cv').value = m.cvText(m.parseCV($('md').value)); enter([$('cv')]); smsg('Your CV is now on the left: press Find my matches.'); };
 </script>
 </body>
 </html>

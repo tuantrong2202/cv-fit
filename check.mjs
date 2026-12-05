@@ -31,3 +31,43 @@ globalThis.fetch = async () => seq.shift();
 await handler({ method: 'POST', body: { messages: [{ role: 'user', text: 'Hi' }] } }, res);
 assert.equal(out.text, 'hello', 'retried after 503');
 console.log('ok retry');
+
+// ---- CV Studio ----
+const { parseCV, cvText, docxXML, cvHTML, buildPrompt } = await import('./cv.js');
+const cv = parseCV(`# Nguyễn Văn A
+a@x.com | Hà Nội
+## Education
+### Foreign Trade University | Hanoi
+BBA | 2023 – 2027
+- GPA **3.6**/4 & dean's list
+## Skills & Interests
+**Languages:** English <IELTS 6.5>`);
+assert.equal(cv.name, 'Nguyễn Văn A');
+assert.deepEqual(cv.header, ['a@x.com | Hà Nội']);
+assert.deepEqual(cv.sections[0].items[0].head, ['Foreign Trade University', 'Hanoi']);
+assert.deepEqual(cv.sections[0].items[0].sub, ['BBA', '2023 – 2027']);
+assert.equal(cv.sections[0].items[0].bullets.length, 1);
+assert.equal(cv.sections[1].items[0].text, '**Languages:** English <IELTS 6.5>');
+assert(cvText(cv).includes('- GPA 3.6/4 & dean\'s list'));
+const xml = docxXML(cv, 'harvard');
+assert(xml.includes('&lt;IELTS 6.5&gt;') && xml.includes('&amp; dean') && !xml.includes('<IELTS'), 'docx escapes text');
+assert(cvHTML(cv).includes('&lt;IELTS 6.5&gt;') && cvHTML(cv).includes('<b>3.6</b>'), 'html escapes text, keeps bold');
+assert(buildPrompt('x', 'English').includes('Never invent facts'));
+
+const { pageText, default: fetchHandler } = await import('./api/fetch.js');
+assert.equal(pageText('<html><body><script>x=1</script><h1>Kế toán</h1><p>Excel &amp; MISA</p></body></html>'), 'Kế toán\nExcel & MISA');
+const ld = pageText('<script type="application/ld+json">{"@type":"JobPosting","title":"Thực tập kế toán","description":"&lt;p&gt;Lập chứng từ&lt;/p&gt;"}</script><body>menu</body>');
+assert(ld.startsWith('Thực tập kế toán') && ld.includes('Lập chứng từ') && !ld.includes('menu'), 'JobPosting JSON-LD wins');
+let fo; const fres = { status(c) { this.c = c; return this; }, json(b) { fo = b; } };
+await fetchHandler({ query: { job: 'j134' } }, fres);
+assert(fo.text.startsWith('Kế toán viên thực tập (J134)'));
+await fetchHandler({ query: { url: 'http://127.0.0.1/admin' } }, fres);
+assert.equal(fres.c, 400, 'private host blocked');
+
+// Prompt (JSON) mode of /api/chat, with a photo
+globalThis.fetch = async (_u, o) => { sent.push(JSON.parse(o.body)); return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"cv":"# A"}' }] } }] }) }; };
+await handler({ method: 'POST', body: { prompt: 'Build', image: { mime: 'image/png', data: 'AAAA' } } }, res);
+assert.deepEqual(out, { data: { cv: '# A' } });
+const last = sent.at(-1);
+assert(last.contents[0].parts[1].inline_data && last.generationConfig.responseMimeType === 'application/json' && !last.tools);
+console.log('ok cv studio');
