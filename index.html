@@ -140,19 +140,37 @@ async function send(text) {
   add('user', text.length > 300 ? text.slice(0, 300) + '…' : text);
   const box = add('model', '<p class="steps">CV Fit is reading your CV and searching 300 job posts…</p>');
   $('go').disabled = true;
+  const plain = (s) => md(String(s)).replace(/<\/?p>/g, '');
+  const stepsHtml = (steps = []) => steps.length ? `<details class="steps"><summary>Agent steps (${steps.length} tool calls)</summary><ul>${
+    steps.map((s) => `<li>${plain(s.tool)}(${plain(JSON.stringify(s.args))}) → ${plain(s.result)}</li>`).join('')}</ul></details>` : '';
   try {
-    const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: history }) });
-    const data = await r.json();
-    const steps = (data.steps || []).map((s) => `<li>${s.tool}(${md(JSON.stringify(s.args)).replace(/<\/?p>/g, '')}) → ${md(String(s.result)).replace(/<\/?p>/g, '')}</li>`).join('');
-    const stepsHtml = steps ? `<details class="steps"><summary>Agent steps (${data.steps.length} tool calls)</summary><ul>${steps}</ul></details>` : '';
-    if (!r.ok) throw new Error(data.error || 'Request failed');
+    const data = await callAgent(history);
     history.push({ role: 'model', text: data.text });
-    box.innerHTML = stepsHtml + md(data.text);
+    box.innerHTML = stepsHtml(data.steps) + md(data.text);
     $('followup').hidden = false;
   } catch (e) {
     history.pop();
-    box.innerHTML = `<p class="error">Sorry, something went wrong: ${md(e.message).replace(/<\/?p>/g, '')}. Please try again.</p>`;
+    box.innerHTML = stepsHtml(e.steps) + `<p class="error">Sorry, something went wrong: ${plain(e.message)}. Please try again.</p>`;
   } finally { $('go').disabled = false; }
+}
+
+// Two back ends, same tools and prompt (api/_tools.js):
+// on claude.ai (artifact) the page asks Claude and runs the tools in the browser; on Vercel it calls /api/chat (Gemini).
+async function callAgent(messages) {
+  const sample = window.claude?.use ? await window.claude.use('sample') : null;
+  if (sample) {
+    const { SYSTEM, TOOLS, runTool, stepOf } = await import('./api/_tools.js');
+    const steps = [];
+    const tools = TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.parameters,
+      execute: (args = {}) => { const r = runTool(t.name, args); steps.push(stepOf(t.name, args, r)); return r; } }));
+    const input = messages.map((m, i) => ({ role: m.role === 'model' ? 'assistant' : 'user', content: i ? m.text : `${SYSTEM}\n\n---\n\n${m.text}` }));
+    try { return { text: (await sample(input, { tools, cache: false })).text, steps }; }
+    catch (e) { throw Object.assign(new Error(e.message || e.code || 'Claude error'), { steps }); }
+  }
+  const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages }) });
+  const data = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+  if (!r.ok) throw Object.assign(new Error(data.error || 'Request failed'), { steps: data.steps });
+  return data;
 }
 
 $('go').onclick = () => {
