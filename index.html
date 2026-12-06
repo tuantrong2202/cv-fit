@@ -52,12 +52,20 @@
     main { grid-template-columns: minmax(360px, 1fr) minmax(0, 2fr); gap: 20px; }
     #jobs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items: start; }
     #jobs > :not(.job) { grid-column: 1 / -1; }
-    .col-in { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
     .col-in .goals { grid-template-columns: 1fr; }
     .col-in .goal { padding: 10px 12px; }
     .col-in textarea#cv { min-block-size: 6lh; max-block-size: 34vh; }
-    .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: end; }
-    .hero .note { grid-column: 1 / -1; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 32px; align-items: center; }
+  }
+  @media (min-width: 1000px) and (min-height: 560px) {
+    body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    header { flex: none; padding-top: 12px; }
+    .hero h1 { font-size: 26px; margin: 10px 0 2px; }
+    .hero p { font-size: 13.5px; }
+    .strip { margin: 6px 0 0; }
+    main { flex: 1; min-height: 0; align-items: stretch; padding-top: 12px; padding-bottom: 8px; }
+    .col { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; padding: 0 6px 16px 0; }
+    footer { flex: none; padding-bottom: 8px; }
   }
   @media (max-width: 999px) { #s3:has(#empty:not([hidden])) { display: none; } }
   .empty { text-align: center; color: var(--muted); padding: 56px 24px; border: 1.5px dashed var(--line); border-radius: 16px; }
@@ -539,8 +547,9 @@ function show(which) {
   $('empty').hidden = true;
   $('r-match').hidden = which !== 'match'; $('r-cv').hidden = which !== 'cv';
   // wide screen: inputs stay on the left, so only bring the results column to its top; narrow: scroll down to the results
-  if (matchMedia('(min-width: 1000px)').matches) { if ($('s3').getBoundingClientRect().top < 0) $('s3').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' }); }
-  else $('s3').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+  const col = $('s3').closest('.col'), behavior = reduce.matches ? 'auto' : 'smooth';
+  if (col.scrollHeight > col.clientHeight) col.scrollTo({ top: 0, behavior }); // fixed page: only the results column moves
+  else if (!matchMedia('(min-width: 1000px)').matches || $('s3').getBoundingClientRect().top < 0) $('s3').scrollIntoView({ behavior, block: 'start' });
 }
 const L = (id) => E.label(id, LANG);
 const chips = (ids, cls) => ids.length ? `<ul class="kw">${ids.map((id) => `<li class="${cls}">${esc(L(id))}</li>`).join('')}</ul>` : '';
