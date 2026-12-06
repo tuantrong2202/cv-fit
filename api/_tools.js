@@ -1,5 +1,5 @@
 // Shared by api/chat.js (Gemini on Vercel) and the Claude artifact version: prompt, tool schemas, job search.
-import JOBS from './_jobs.js';
+import JOBS from '../jobs.js';
 
 const FIELDS = ['Sales & Customer Service', 'Marketing & Communications', 'Finance, Accounting & Banking',
   'HR, Admin & Legal', 'Logistics & Supply Chain'];

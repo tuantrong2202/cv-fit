@@ -255,3 +255,20 @@ export async function readFile(file) {
 export const jobText = (j) => [`${j.job_title} (${j.job_id}), ${j.field}, ${j.location}`, `Contract: ${j.contract_type}. Experience: ${j.experience_required}. Salary: ${j.salary}`,
   `Description: ${j.description}`, `Requirements: ${j.requirements}`, `Technical skills: ${j.technical_skills}`, `Soft skills: ${j.soft_skills}`,
   j.languages_required && `Languages: ${j.languages_required}`, j.qualifications && `Qualifications: ${j.qualifications}`].filter(Boolean).join('\n');
+
+// CV object -> CV Markdown (inverse of parseCV)
+export function toMD(cv) {
+  const out = [`# ${cv.name}`, ...cv.header];
+  for (const s of cv.sections) {
+    if (s.title) out.push('', `## ${s.title}`);
+    for (const it of s.items) {
+      if (!it.head) { out.push((it.bullet ? '- ' : '') + it.text); continue; }
+      let [hl, hr] = it.head, sub = it.sub && (it.sub[0] || it.sub[1]) ? [...it.sub] : null;
+      if (sub && !sub[0]) { if (!hr) { hr = sub[1]; sub = null; } else sub = [sub[1], '']; }
+      out.push(`### ${hr ? `${hl} | ${hr}` : hl}`);
+      if (sub) out.push(sub[1] ? `${sub[0]} | ${sub[1]}` : sub[0]);
+      it.bullets.forEach((b) => out.push('- ' + b));
+    }
+  }
+  return out.join('\n');
+}

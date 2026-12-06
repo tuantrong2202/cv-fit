@@ -71,3 +71,40 @@ assert.deepEqual(out, { data: { cv: '# A' } });
 const last = sent.at(-1);
 assert(last.contents[0].parts[1].inline_data && last.generationConfig.responseMimeType === 'application/json' && !last.tools);
 console.log('ok cv studio');
+
+// ---- offline engine (no AI) ----
+const E = await import('./engine.js');
+const { toMD } = await import('./cv.js');
+const ACC = `Third-year student, Accounting & Auditing, Hanoi.
+Skills: Excel (VLOOKUP, SUMIFS, PivotTable); MISA accounting software (used in class); English: IELTS 6.5.
+Experience:
+- Treasurer, Finance Club (09/2025 – now): keep the club's income and expense book for 40 members; prepare a monthly report.
+- Part-time cashier, a coffee shop (06/2025 – 08/2025): count cash at the end of each shift.
+Soft skills: careful, honest.`;
+const WEAK = `Second-year student, International Business, Hanoi.
+Skills: Microsoft Word and PowerPoint; English: B2.
+Wants: an internship in Logistics & Supply Chain.`;
+assert(E.concepts('Thành thạo Excel, phần mềm kế toán MISA').has('accsw') && E.concepts('Thành thạo Excel').has('office'), 'VI terms + implied concept');
+assert(E.concepts('keep the income and expense book').has('accounting'), 'EN term maps to the same concept');
+assert(!E.concepts('Có kỷ luật cao').has('legal') && !E.concepts('Hà Nội, khó khăn').has('warehouse'), 'no false hits on short Vietnamese syllables');
+const acc = E.matchJobs(ACC);
+assert.equal(Object.entries(acc.cv.fieldP).sort((a, b) => b[1] - a[1])[0][0], 'Finance, Accounting & Banking', 'NB picks the field');
+assert(acc.jobs[0].job.field.startsWith('Finance') && acc.jobs[0].total >= 80, 'accounting CV -> finance job on top');
+assert.equal(acc.cv.langs.en.label, 'IELTS 6.5');
+assert(acc.cv.months >= 10 && acc.cv.entries >= 2, 'date ranges counted');
+const weak = E.matchJobs(WEAK, { field: 'Logistics & Supply Chain' });
+assert(weak.jobs.every((r) => r.job.field === 'Logistics & Supply Chain') && weak.jobs[0].total < acc.jobs[0].total, 'weak CV scores lower');
+assert(!weak.cv.concepts.has('logistics'), 'a wish line is not a skill');
+assert(E.matchJobs(ACC, { city: 'HCM' }).jobs.every((r) => r.job.location.includes('hồ chí minh')), 'city alias');
+const md = E.parseRawCV(ACC);
+const p = (await import('./cv.js')).parseCV(md);
+assert(p.sections.some((s) => s.title === 'Leadership & Activities' && s.items[0].head[0] === 'Finance Club'), 'club role -> Activities');
+assert(md.includes('Part-time cashier | 06/2025 – 08/2025') && md.includes('**Languages:** English: IELTS 6.5') && md.includes('[University name]'));
+assert.equal(toMD(p), md, 'toMD is the inverse of parseCV');
+const jd = E.jdProfile('Thực tập sinh xuất nhập khẩu\nYêu cầu: Tiếng Anh giao tiếp tốt. Có 6 tháng kinh nghiệm là lợi thế.\nMô tả: chuẩn bị chứng từ xuất nhập khẩu');
+assert(jd.concepts.has('xnk') && jd.langs.includes('en') && jd.need === 0 && jd.field === 'Logistics & Supply Chain', 'JD read without AI; "lợi thế" = optional');
+const tl = E.tailorOffline(md, (await import('./cv.js')).jobText(E.getJob('J134')));
+assert(tl.md.startsWith('# Your Name') && /## Summary\nAccounting & Auditing student\. Relevant to this job: /.test(tl.md), 'summary from CV facts');
+assert(tl.md.indexOf('## Skills') < tl.md.indexOf('## Experience'), 'skills moved up');
+for (const w of ['40 members', 'IELTS 6.5', 'Treasurer']) assert(tl.md.includes(w), 'tailoring keeps the facts: ' + w);
+console.log('ok engine', acc.jobs[0].total, acc.jobs[0].job.job_id, '| weak', weak.jobs[0].total, '| J134 fit', tl.total);

@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>CV Fit: AI career agent for business students</title>
+<title>CV Fit: career assistant for business students</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
   /* VOICE: a calm career coach, short and direct, no hype.
-     IDEA: your CV goes in on the left, three ranked internships come out on the right.
+     IDEA: three numbered steps on one page: put your CV in, pick one goal, read the result. One thing at a time.
      PICTURE: paper-white (or ink-black) sheet, one mint highlight marks what matters: the action and the scores.
      COLOUR-TYPE: monochrome + mint #b8f5d0; Space Grotesk 700 for headings and numbers, Inter for text.
-     LAYOUT: two columns (input card sticky, results thread), one column under 860px. Motion: Animate UI tokens. */
+     LAYOUT: one column, max 880px; results appear under step 3. Motion: Animate UI tokens. */
   :root {
     color-scheme: light dark;
     --bg: light-dark(#f6f6f3, #0c0d0f);
@@ -23,10 +23,8 @@
     --line: light-dark(#e4e4df, #2a2d32);
     --soft: light-dark(#efefea, #1d2024);
     --mint: #b8f5d0; --mint-ink: #0b3d22;
-    --err: light-dark(#b42318, #ff8a80);
-    /* Animate UI tokens; JS swaps the springs for CSS linear() curves */
+    --err: light-dark(#b42318, #ff8a80); --err-bg: light-dark(#fdecea, #3a1d1b);
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --ease-soft: cubic-bezier(0.215, 0.61, 0.355, 1);
     --press-ease: var(--ease-out); --press-dur: 120ms;
     --display: "Space Grotesk", system-ui, sans-serif;
   }
@@ -34,79 +32,94 @@
   :root[data-theme=dark] { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.6 Inter, system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); accent-color: var(--ink); }
-  header { max-width: 1180px; margin: auto; padding: 28px 24px 4px; }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  header h1 { margin: 0; font: 700 30px/1.1 var(--display); letter-spacing: -0.02em; }
-  .theme { margin-left: auto; display: flex; gap: 2px; padding: 3px; background: var(--soft); border-radius: 999px; }
-  .theme button { padding: 6px 12px; border-radius: 999px; font-size: 13px; color: var(--muted); }
-  .theme button[aria-pressed=true] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px #0002; }
+  .wrap { max-width: 880px; margin: auto; padding: 0 20px; }
+  header { padding-top: 22px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .brand { font: 700 26px/1.1 var(--display); letter-spacing: -0.02em; margin: 0; }
   .tag { font: 500 12px/1 var(--display); background: var(--mint); color: var(--mint-ink); padding: 6px 10px; border-radius: 999px; }
-  header p { margin: 8px 0 0; color: var(--muted); max-width: 68ch; }
-  main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 20px; align-items: start; max-width: 1180px; margin: auto; padding: 18px 24px 40px; }
-  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
-  @media (min-width: 861px) { .card { position: sticky; top: 16px; } }
+  .seg { display: flex; gap: 2px; padding: 3px; background: var(--soft); border-radius: 999px; }
+  .seg button { padding: 6px 12px; border-radius: 999px; font-size: 13px; color: var(--muted); }
+  .seg button[aria-pressed=true] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px #0002; }
+  .bar .seg:first-of-type { margin-left: auto; }
+  .hero h1 { font: 700 clamp(26px, 5vw, 38px)/1.12 var(--display); letter-spacing: -0.02em; margin: 26px 0 8px; max-width: 22ch; }
+  .hero p { margin: 0; color: var(--muted); max-width: 62ch; }
+  .strip { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; padding: 0; margin: 16px 0 0; font: 500 14px var(--display); }
+  .strip li { display: flex; align-items: center; gap: 8px; }
+  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 700 13px var(--display); flex: none; }
+  main { display: grid; gap: 16px; padding-top: 22px; padding-bottom: 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; min-width: 0; }
+  .step > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 700 20px/1.2 var(--display); letter-spacing: -0.01em; }
   label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 13px; }
-  textarea, select, input { width: 100%; font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); transition: border-color .2s ease, background-color .2s ease; }
-  textarea { field-sizing: content; min-block-size: 14lh; max-block-size: 55vh; resize: vertical; }
+  textarea, select, input { width: 100%; font: inherit; color: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); transition: border-color .2s ease; }
+  textarea { field-sizing: content; min-block-size: 8lh; max-block-size: 50vh; resize: vertical; }
   ::placeholder { color: var(--muted); opacity: 1; }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   textarea:focus-visible, select:focus-visible, input:focus-visible { outline-offset: 0; border-color: var(--ink); }
-  button { font: inherit; color: inherit; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; transition: transform var(--press-dur) var(--press-ease), background-color .2s ease, color .2s ease; }
+  button { font: inherit; color: inherit; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; background: none; transition: transform var(--press-dur) var(--press-ease), background-color .2s ease, color .2s ease; }
   button:active:not(:disabled) { transform: scale(0.97); }
-  .primary { width: 100%; margin-top: 16px; padding: 12px; background: var(--ink); color: var(--bg); font: 600 15px/1.2 var(--display); }
-  .primary:disabled { cursor: wait; opacity: .7; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  button:disabled { cursor: wait; opacity: .7; }
+  .primary { padding: 12px 20px; background: var(--ink); color: var(--bg); font: 600 15px/1.2 var(--display); margin-top: 16px; }
   .chip { background: var(--soft); padding: 6px 11px; font-size: 13px; border: 1px solid var(--line); }
-  #followup button { background: var(--ink); color: var(--bg); font-weight: 600; }
+  .link { padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-size: inherit; }
   @media (hover: hover) and (pointer: fine) {
-    .chip:hover { background: var(--mint); color: var(--mint-ink); }
-    .primary:hover:not(:disabled), #followup button:hover { background: var(--mint); color: var(--mint-ink); }
+    .chip:hover, .primary:hover:not(:disabled) { background: var(--mint); color: var(--mint-ink); }
+    .link:hover { text-decoration-thickness: 2px; }
   }
-  .note { color: var(--muted); font-size: 12.5px; margin: 12px 0 0; }
-  #thread { display: flex; flex-direction: column; gap: 14px; min-height: 320px; }
-  .empty { margin: auto; text-align: center; color: var(--muted); padding: 60px 20px; border: 1px dashed var(--line); border-radius: 16px; width: 100%; }
-  .empty b { display: block; font: 700 20px var(--display); color: var(--ink); margin-bottom: 4px; }
-  .msg { border-radius: 16px; padding: 14px 18px; min-width: 0; }
-  .user { background: var(--soft); align-self: flex-end; max-width: 85%; white-space: pre-wrap; font-size: 14px; color: var(--muted); }
-  .model { background: var(--card); border: 1px solid var(--line); }
-  .model h2, .model h3 { font: 700 18px/1.25 var(--display); margin: 20px 0 8px; letter-spacing: -0.01em; }
-  .model h3 { font-size: 16px; } .model > :first-child, .model .steps + h2 { margin-top: 0; }
-  .model ul { padding-left: 20px; } .model li { margin: 4px 0; }
-  .model code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
-  .scroll { overflow-x: auto; margin: 8px 0; border: 1px solid var(--line); border-radius: 12px; }
-  .model table { border-collapse: collapse; font-size: 14px; width: 100%; }
-  .model th, .model td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
-  .model tr:last-child td { border-bottom: 0; }
-  .model th { background: var(--soft); font: 600 12px var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-  .score { display: inline-flex; align-items: center; gap: 8px; font: 700 15px var(--display); font-variant-numeric: tabular-nums; }
-  .bar { width: 56px; height: 6px; border-radius: 99px; background: var(--soft); overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--mint); border-radius: inherit; transform: translateX(calc(var(--v) - 100%)); }
-  .steps { font-size: 13px; color: var(--muted); margin: 0 0 12px; } .steps summary { cursor: pointer; width: fit-content; }
-  .steps ul { margin: 6px 0 0; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-  .loading { background: linear-gradient(90deg, var(--muted) 0 40%, var(--ink) 50%, var(--muted) 60% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.6s linear infinite; }
-  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
-  .error { color: var(--err); }
-  #followup { display: flex; gap: 8px; margin-top: 14px; } #followup[hidden] { display: none; } #followup input { flex: 1; background: var(--card); }
-  .upload { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; color: var(--muted); cursor: pointer; text-align: center; transition: border-color .2s ease, background-color .2s ease; }
-  .upload b { color: var(--ink); } .upload:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .note, .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .upload { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 22px 14px; border: 1.5px dashed var(--line); border-radius: 12px; color: var(--muted); cursor: pointer; text-align: center; font-weight: 400; font-size: 14px; margin: 0; transition: border-color .2s ease, background-color .2s ease; }
+  .upload b { color: var(--ink); font: 600 16px var(--display); } .upload:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
   .upload.over { border-color: var(--ink); background: var(--soft); }
-  .tabs { display: flex; gap: 4px; margin-bottom: 14px; padding: 4px; background: var(--soft); border-radius: 12px; width: fit-content; }
-  .tabs button { padding: 8px 16px; font: 600 14px var(--display); color: var(--muted); }
-  .tabs button[aria-selected=true] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px #0002; }
-  .panel { display: grid; gap: 14px; }
+  .or { text-align: center; color: var(--muted); font-size: 13px; margin: 10px 0 4px; }
+  .ready { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; background: var(--mint); color: var(--mint-ink); padding: 3px 10px; border-radius: 999px; }
+  [hidden] { display: none !important; }
+  .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; border: 0; padding: 0; margin: 0; }
+  .goal { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; padding: 14px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; font-weight: 400; font-size: 13.5px; color: var(--muted); transition: border-color .2s ease, background-color .2s ease; }
+  .goal input { width: auto; margin: 3px 0 0; grid-row: span 2; }
+  .goal b { color: var(--ink); font: 600 15px/1.3 var(--display); }
+  .goal:has(input:checked) { border-color: var(--ink); background: var(--soft); }
+  .goal:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .opts { margin-top: 6px; } .opts[hidden] { display: none; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
   .inrow { display: flex; gap: 8px; } .inrow input { flex: 1; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; }
-  textarea.short { min-block-size: 5lh; max-block-size: 30vh; }
-  .btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .btnrow .primary { width: auto; margin: 0; flex: 1 1 200px; }
-  .card details summary { cursor: pointer; font: 700 16px var(--display); margin-top: 4px; }
-  .edhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .edhead h2 { margin: 0; font: 700 18px var(--display); }
+  .err { color: var(--err); }
+  .msg:empty { display: none; }
+  /* results */
+  .kw { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .kw li { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--soft); }
+  .kw .ok { background: var(--mint); color: var(--mint-ink); } .kw .no { background: var(--err-bg); color: var(--err); }
+  .kw .ok::before { content: "✓ "; } .kw .no::before { content: "✗ "; }
+  .job { display: grid; gap: 6px; }
+  .jhead { display: flex; justify-content: space-between; align-items: start; gap: 14px; }
+  .jt { font: 700 18px/1.25 var(--display); margin: 0; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .big { font: 700 34px/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .big small { font-size: 14px; color: var(--muted); font-weight: 500; }
+  .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  .parts div { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+  .meter { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--soft); overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 100%; background: var(--mint); border-radius: inherit; transform: translateX(calc(var(--v) - 100%)); }
+  .why { margin: 6px 0 0; }
+  .job details, .card details { margin-top: 6px; font-size: 14px; } summary { cursor: pointer; width: fit-content; font-weight: 600; }
+  .job details ul { margin: 6px 0; padding-left: 20px; } .job details li { margin: 4px 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .actions .primary { margin: 0; padding: 9px 16px; font-size: 14px; }
+  .subh { font: 700 16px var(--display); margin: 0 0 4px; }
+  .post { white-space: pre-wrap; color: var(--muted); font-size: 13px; max-height: 300px; overflow: auto; }
+  .model h2, .model h3 { font: 700 16px/1.25 var(--display); margin: 14px 0 6px; } .model > :first-child { margin-top: 0; }
+  .model ul { padding-left: 20px; } .scroll { overflow-x: auto; }
+  .model table { border-collapse: collapse; font-size: 14px; } .model td, .model th { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  .q { color: var(--muted); font-size: 14px; margin: 14px 0 4px; } .q::before { content: "› "; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  .toolbar .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   #md { font: 13px/1.5 ui-monospace, Consolas, monospace; min-block-size: 14lh; max-block-size: 60vh; }
   .paper { background: light-dark(#e6e6e0, #24272b); border-radius: 12px; padding: 14px; overflow: auto; max-height: 85vh; margin-top: 12px; }
   .paper .cv { box-shadow: 0 1px 6px #0003; }
-  #report:empty { display: none; }
+  .busy { position: sticky; bottom: 14px; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px #0003; }
+  .busy[hidden] { display: none; } .busy span:first-child { flex: 1; }
+  .loading { background: linear-gradient(90deg, var(--muted) 0 40%, var(--ink) 50%, var(--muted) 60% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.6s linear infinite; }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  footer { color: var(--muted); font-size: 12.5px; padding-bottom: 30px; }
   @media (prefers-reduced-motion: reduce) {
     button:active:not(:disabled) { transform: none; }
     .loading { animation: pulse 1.6s ease-in-out infinite; background: none; color: var(--muted); }
@@ -115,88 +128,265 @@
 </style>
 </head>
 <body>
-<header data-enter>
-  <div class="brand"><h1>CV Fit</h1><span class="tag">AI career agent</span>
-    <div class="theme" role="group" aria-label="Theme"><button data-th="light">Light</button><button data-th="dark">Dark</button><button data-th="">Auto</button></div></div>
-  <p>For Vietnamese business students: paste your CV, get the 3 best-fit internships from 300 real job posts, your skill gaps and how to close them.</p>
+<header class="wrap" data-enter>
+  <div class="bar">
+    <p class="brand">CV Fit</p><span class="tag" data-i18n="tag"></span>
+    <div class="seg" role="group" aria-label="Language / Ngôn ngữ"><button data-lang="vi" lang="vi">Tiếng Việt</button><button data-lang="en" lang="en">English</button></div>
+    <div class="seg" role="group" data-i18n-label="theme"><button data-th="light" data-i18n="light"></button><button data-th="dark" data-i18n="dark"></button><button data-th="" data-i18n="auto"></button></div>
+  </div>
+  <div class="hero">
+    <h1 data-i18n="h1"></h1>
+    <p data-i18n="sub"></p>
+    <ol class="strip"><li><span class="num">1</span><span data-i18n="st1"></span></li><li><span class="num">2</span><span data-i18n="st2"></span></li><li><span class="num">3</span><span data-i18n="st3"></span></li></ol>
+    <p class="note" data-i18n="expect"></p>
+  </div>
 </header>
-<main>
-  <section class="card" data-enter>
-    <div class="chips" aria-label="Sample CVs">
-      <button class="chip" data-cv="A">Sample: Accounting</button>
-      <button class="chip" data-cv="B">Sample: Marketing</button>
-      <button class="chip" data-cv="C">Sample: weak fit</button>
-    </div>
-    <label class="upload" id="drop"><input type="file" id="file" class="sr" accept=".pdf,.docx,.txt,.md,.html,.png,.jpg,.jpeg,.webp"><span><b>Upload your CV</b> or drop it here<br>PDF, Word (.docx), TXT, Markdown or a photo</span></label>
-    <label for="cv">Your CV (text)</label>
-    <textarea id="cv" placeholder="Paste your CV here: major, year, skills, experience, projects, languages…"></textarea>
-    <label for="field">Preferred field (optional)</label>
-    <select id="field">
-      <option value="">Any field</option>
-      <option>Sales &amp; Customer Service</option><option>Marketing &amp; Communications</option>
-      <option>Finance, Accounting &amp; Banking</option><option>HR, Admin &amp; Legal</option><option>Logistics &amp; Supply Chain</option>
-    </select>
-    <label for="city">Preferred city (optional)</label>
-    <input id="city" placeholder="e.g. Hà Nội, Hồ Chí Minh">
-    <button class="primary" id="go">Find my matches</button>
-    <p class="note">Do not paste your phone number, email or address: the agent does not need them. Job data: VietJobs (TopCV, 2025 snapshot), so check the live post before applying.</p>
+
+<main class="wrap">
+  <section class="card step" id="s1" aria-labelledby="h-s1" data-enter>
+    <h2 id="h-s1"><span class="num">1</span><span data-i18n="s1"></span></h2>
+    <label class="upload" id="drop"><input type="file" id="file" class="sr" accept=".pdf,.docx,.txt,.md,.html,.png,.jpg,.jpeg,.webp"><span data-i18n="upload"></span></label>
+    <p class="or" data-i18n="or"></p>
+    <textarea id="cv" data-i18n-ph="cvph" data-i18n-label="cvlabel"></textarea>
+    <p class="hint"><span data-i18n="nocv"></span> <button class="link" data-cv="A" data-i18n="sA"></button> · <button class="link" data-cv="B" data-i18n="sB"></button> · <button class="link" data-cv="C" data-i18n="sC"></button> · <button class="link" id="blank" data-i18n="blank"></button></p>
+    <p id="ready" class="ready" hidden></p>
+    <p id="s1msg" class="note msg" role="status"></p>
   </section>
-  <section data-enter>
-    <div class="tabs" role="tablist">
-      <button role="tab" id="t-match" aria-controls="p-match" aria-selected="true">Matches</button>
-      <button role="tab" id="t-studio" aria-controls="p-studio" aria-selected="false">CV Studio</button>
-    </div>
-    <div id="p-match" role="tabpanel" aria-labelledby="t-match">
-      <div id="thread"><p class="empty"><b>Your matches will appear here</b>Pick a sample CV, upload or paste your own, then press Find my matches.</p></div>
-      <form id="followup" hidden>
-        <input id="ask" placeholder="Ask a follow-up, e.g. “show me 3 more jobs in Hà Nội”" autocomplete="off" aria-label="Follow-up question">
-        <button>Send</button>
-      </form>
-    </div>
-    <div id="p-studio" role="tabpanel" aria-labelledby="t-studio" class="panel" hidden>
-      <div class="card">
-        <div class="grid2">
-          <div><label for="tpl">Template</label><select id="tpl"></select></div>
-          <div><label for="lang">CV language</label><select id="lang"><option value="keep">Same as my CV</option><option>English</option><option>Vietnamese</option></select></div>
-        </div>
-        <div class="btnrow">
-          <button class="primary" id="build">Build my CV from the text on the left</button>
-          <button class="chip" id="blank">Start from a blank template</button>
-        </div>
-        <details>
-          <summary>Tailor it to a job</summary>
-          <label for="jdlink">Job link, or a job ID from Matches (e.g. J134)</label>
-          <div class="inrow"><input id="jdlink" placeholder="https://www.topcv.vn/viec-lam/… or J134" autocomplete="off"><button class="chip" id="jdread">Read</button></div>
-          <label for="jd">Job description</label>
-          <textarea id="jd" class="short" placeholder="Read a link above or paste the job description here"></textarea>
-          <label for="prolink">Your own profiles: LinkedIn, Facebook, portfolio (optional)</label>
-          <div class="inrow"><input id="prolink" placeholder="https://linkedin.com/in/your-name" autocomplete="off"><button class="chip" id="proread">Read</button></div>
-          <textarea id="extra" class="short" placeholder="Extra facts about you. LinkedIn and Facebook need a login, so copy your About, Experience and Skills here (or LinkedIn: Profile → Resources → Save to PDF, then upload that PDF on the left)."></textarea>
-          <div class="btnrow"><button class="primary" id="tailor">Tailor my CV to this job</button></div>
-        </details>
-        <p id="smsg" class="note" role="status"></p>
-        <div id="report" class="msg model"></div>
+
+  <section class="card step" id="s2" aria-labelledby="h-s2" data-enter>
+    <h2 id="h-s2"><span class="num">2</span><span data-i18n="s2"></span></h2>
+    <fieldset class="goals"><legend class="sr" data-i18n="s2"></legend>
+      <label class="goal"><input type="radio" name="goal" value="match" checked><b data-i18n="gMatch"></b><span data-i18n="gMatchD"></span></label>
+      <label class="goal"><input type="radio" name="goal" value="build"><b data-i18n="gBuild"></b><span data-i18n="gBuildD"></span></label>
+      <label class="goal"><input type="radio" name="goal" value="tailor"><b data-i18n="gTailor"></b><span data-i18n="gTailorD"></span></label>
+    </fieldset>
+
+    <div class="opts" data-for="match">
+      <div class="grid2">
+        <div><label for="field" data-i18n="field"></label><select id="field"></select></div>
+        <div><label for="city" data-i18n="city"></label><input id="city" data-i18n-ph="cityph" autocomplete="off"></div>
       </div>
+      <button class="primary" id="go" data-i18n="go"></button>
+    </div>
+
+    <div class="opts" data-for="build" hidden>
+      <div class="grid2"><div><label for="lang" data-i18n="cvlang"></label><select id="lang"><option value="keep" data-i18n="same"></option><option value="en">English</option><option value="vi">Tiếng Việt</option></select></div></div>
+      <p class="note" data-i18n="langnote"></p>
+      <button class="primary" id="build" data-i18n="build"></button>
+    </div>
+
+    <div class="opts" data-for="tailor" hidden>
+      <label for="jdlink" data-i18n="jdlink"></label>
+      <div class="inrow"><input id="jdlink" data-i18n-ph="jdlinkph" autocomplete="off"><button class="chip" id="jdread" data-i18n="read"></button></div>
+      <label for="jd" data-i18n="jd"></label>
+      <textarea id="jd" data-i18n-ph="jdph" style="min-block-size:6lh"></textarea>
+      <div id="jdinfo" class="note msg" aria-live="polite"></div>
+      <button class="primary" id="tailor" data-i18n="tailor"></button>
+    </div>
+    <p id="s2msg" class="note msg" role="status"></p>
+  </section>
+
+  <section class="step" id="s3" aria-labelledby="h-s3" hidden>
+    <h2 id="h-s3"><span class="num">3</span><span data-i18n="s3"></span></h2>
+    <div id="r-match" hidden>
+      <div class="card" id="profile"></div>
+      <div id="jobs" style="display:grid;gap:12px;margin-top:12px"></div>
+      <p><button class="chip" id="more" data-i18n="more"></button></p>
       <div class="card">
-        <div class="edhead">
-          <h2>Your CV</h2>
-          <div class="chips" aria-label="Export">
-            <button class="chip" data-ex="pdf">PDF</button><button class="chip" data-ex="docx">Word</button><button class="chip" data-ex="html">HTML</button>
-            <button class="chip" data-ex="md">Markdown</button><button class="chip" data-ex="txt">TXT</button><button class="chip" id="copy">Copy</button>
-            <button class="chip" id="usecv">Use for matching</button>
-          </div>
+        <p class="subh" data-i18n="askT"></p>
+        <p class="note" style="margin-top:0" data-i18n="askD"></p>
+        <div id="answers" class="model"></div>
+        <form id="followup" class="inrow" style="margin-top:10px"><input id="ask" data-i18n-ph="askph" autocomplete="off" data-i18n-label="askT"><button class="chip" data-i18n="send"></button></form>
+      </div>
+    </div>
+    <div id="r-cv" hidden>
+      <div class="card" id="report"></div>
+      <div class="card" style="margin-top:12px">
+        <div class="toolbar">
+          <div class="group" role="group" data-i18n-label="tpl" id="tpls"></div>
+          <div class="group"><button class="chip" data-ex="pdf">PDF</button><button class="chip" data-ex="docx">Word</button><button class="chip" id="copy" data-i18n="copy"></button>
+            <details><summary class="chip" data-i18n="otherfmt"></summary><div class="group" style="margin-top:6px"><button class="chip" data-ex="html">HTML</button><button class="chip" data-ex="md">Markdown</button><button class="chip" data-ex="txt">TXT</button></div></details></div>
         </div>
-        <details><summary>Edit the text (CV Markdown)</summary>
-          <p class="note"><code>#</code> name, <code>##</code> section, <code>### Organization | City</code>, next line <code>Role | Dates</code>, <code>-</code> bullet, <code>**bold**</code>.</p>
-          <textarea id="md" spellcheck="true" aria-label="CV Markdown"></textarea>
+        <div class="actions"><button class="chip" id="usecv" data-i18n="usecv"></button><button class="chip" id="polish" data-i18n="polish"></button></div>
+        <details><summary data-i18n="edit"></summary>
+          <p class="note" data-i18n="mdhelp"></p>
+          <textarea id="md" spellcheck="true" data-i18n-label="edit"></textarea>
         </details>
         <div class="paper" id="preview"></div>
       </div>
     </div>
-    <p id="status" class="sr" role="status"></p>
   </section>
+
+  <div class="busy" id="busy" role="status" hidden><span class="loading" id="btext"></span><span id="btime" aria-hidden="true"></span><button class="chip" id="bstop" data-i18n="stop"></button></div>
+  <p id="status" class="sr" role="status"></p>
 </main>
-<script>
+<footer class="wrap" data-i18n="foot"></footer>
+
+<script type="module">
+import * as E from './engine.js';
+import * as CV from './cv.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ================= words (VI / EN) =================
+const T = {
+  vi: {
+    tag: 'Trợ lý nghề nghiệp', theme: 'Giao diện', light: 'Sáng', dark: 'Tối', auto: 'Tự động',
+    h1: 'Tìm việc thực tập hợp với CV của bạn', sub: 'Dành cho sinh viên khối kinh tế: so CV với 300 tin tuyển dụng thật, biết mình thiếu gì, rồi làm CV mẫu Harvard và sửa CV cho từng việc.',
+    st1: 'Đưa CV vào', st2: 'Chọn việc cần làm', st3: 'Xem kết quả, tải CV',
+    expect: 'Mất khoảng 1 phút. Máy chấm chạy ngay trên trình duyệt của bạn, không cần AI, không gửi CV đi đâu. Bạn cần: CV (file hoặc chữ), và nếu muốn sửa CV thì thêm tin tuyển dụng.',
+    s1: 'Đưa CV của bạn vào', upload: '<span><b>Tải CV lên</b> hoặc kéo thả vào đây<br>PDF, Word (.docx), TXT, Markdown hoặc ảnh chụp</span>', or: 'hoặc dán chữ vào ô dưới',
+    cvlabel: 'Nội dung CV', cvph: 'Dán CV: ngành học, năm mấy, kỹ năng, kinh nghiệm, dự án, ngoại ngữ…', nocv: 'Chưa có CV? Thử CV mẫu:', sA: 'Kế toán', sB: 'Marketing', sC: 'CV còn yếu', blank: 'hoặc viết từ mẫu Harvard trống',
+    ready: '✓ Đã có CV ({n} chữ). Sang bước 2.', loaded: 'Đã đọc {f}. Kiểm tra nội dung rồi sang bước 2.', reading: 'Đang đọc {f}…', readingAI: 'Đang nhờ AI đọc ảnh…', cantread: 'Không đọc được {f}: {e}.',
+    s2: 'Bạn muốn làm gì?',
+    gMatch: 'Tìm việc thực tập hợp với tôi', gMatchD: 'Xếp hạng 300 tin thật theo mức hợp, chỉ ra kỹ năng còn thiếu và cách bù.',
+    gBuild: 'Làm CV đẹp theo mẫu Harvard', gBuildD: 'Sắp CV của bạn vào mẫu chuẩn, tải về PDF hoặc Word.',
+    gTailor: 'Sửa CV cho một việc cụ thể', gTailorD: 'Dán tin tuyển dụng: xem CV khớp bao nhiêu, đưa phần liên quan lên đầu.',
+    field: 'Ngành muốn làm (không bắt buộc)', anyfield: 'Ngành nào cũng được', city: 'Thành phố (không bắt buộc)', cityph: 'VD: Hà Nội, Hồ Chí Minh', go: 'Tìm việc phù hợp',
+    cvlang: 'Ngôn ngữ tiêu đề CV', same: 'Giống CV gốc', langnote: 'Không dùng AI thì chỉ đổi tiêu đề mục. Muốn dịch hoặc viết lại câu chữ, bấm “Viết lại câu chữ bằng AI” sau khi có CV.', build: 'Làm CV',
+    jdlink: 'Link tin tuyển dụng, hoặc mã việc ở kết quả (VD: J134)', jdlinkph: 'https://… hoặc J134', read: 'Đọc', jd: 'Nội dung tin tuyển dụng', jdph: 'Bấm Đọc ở trên, hoặc mở tin tuyển dụng, chép phần mô tả và yêu cầu rồi dán vào đây', tailor: 'Sửa CV cho việc này',
+    jdsum: '<b>Việc này cần:</b> {c}. <b>Kinh nghiệm:</b> {x}. <b>Ngoại ngữ:</b> {l}. <b>Gần với ngành:</b> {f}.', noexp: 'không yêu cầu', none: 'không yêu cầu', months: '{n} tháng',
+    needcv: 'Chưa có CV: tải lên hoặc dán vào bước 1 trước.', needjd: 'Chưa có tin tuyển dụng: dán vào ô trên, đọc link hoặc nhập mã việc.',
+    readok: 'Đã đọc {n} ký tự. Kiểm tra lại bên dưới.', nolinkClaude: 'Trong Claude không mở được link. Mở trang đó, chọn hết (Ctrl+A), chép rồi dán vào ô dưới. Mã việc như J134 thì vẫn dùng được.', badlink: 'Link phải bắt đầu bằng https://',
+    blocked: 'Trang này chặn đọc tự động: mở tin, chép phần mô tả công việc rồi dán vào ô dưới.', walled: 'Trang này cần đăng nhập hoặc ẩn nội dung: mở tin, chép rồi dán vào ô dưới.', nojob: 'Không có việc mã {id}.',
+    s3: 'Kết quả',
+    prof: 'CV của bạn cho thấy', profFields: '<b>Gần nhất với ngành:</b> {f}', profSkills: 'Kỹ năng chuyên môn', profSoft: 'Kỹ năng mềm', profLang: '<b>Ngoại ngữ:</b> {l}', profExp: '<b>Kinh nghiệm, dự án:</b> {n} mục{m}', profM: ', khoảng {m} tháng', nolang: 'chưa thấy', nothing: 'chưa thấy kỹ năng nào trong danh sách',
+    profFix: 'Sai chỗ nào thì sửa CV ở bước 1 rồi bấm lại.', found: 'Đã chấm {N} tin{c}, {n} tin đạt từ 60 điểm. 3 việc hợp nhất:', inCity: ' tại {c}', nofound: 'Không có tin nào khớp bộ lọc. Bỏ bớt thành phố hoặc ngành rồi thử lại.',
+    pSkills: 'Kỹ năng', pField: 'Ngành', pExp: 'Kinh nghiệm', pLang: 'Ngoại ngữ',
+    whyHas: 'CV có {ok}.', whyMiss: ' Tin này còn cần {m}.', whyAll: ' CV đáp ứng gần hết yêu cầu chính.', whyLang: ' Cần thêm {l}.', whyExp: ' Yêu cầu kinh nghiệm: {x}.', whyNone: 'CV chưa có kỹ năng nào mà tin này nêu.',
+    gaps: 'Cách bù kỹ năng còn thiếu', post: 'Xem tin tuyển dụng', fixFor: 'Sửa CV cho việc này', weak: 'Chưa việc nào vượt 50 điểm. Nên bắt đầu từ ngành {f} và làm trước các việc bù kỹ năng bên dưới.',
+    more: 'Xem thêm 3 việc', check: 'Dữ liệu là ảnh chụp TopCV năm 2025: kiểm tra tin thật trước khi nộp.',
+    askT: 'Hỏi thêm trợ lý AI', askD: 'Phần duy nhất cần AI. Mỗi câu hỏi tốn 1 lượt API miễn phí và có thể mất 10–60 giây.', askph: 'VD: Tôi nên học gì trước trong 1 tháng?', send: 'Gửi',
+    tpl: 'Mẫu CV', harvard: 'Harvard', modern: 'Hiện đại', compact: 'Gọn', copy: 'Chép chữ', otherfmt: 'Định dạng khác', usecv: 'Dùng CV này để tìm việc', polish: '✨ Viết lại câu chữ bằng AI',
+    edit: 'Sửa chữ trong CV', mdhelp: '<code>#</code> tên, <code>##</code> mục, <code>### Tổ chức | Thành phố</code>, dòng sau <code>Vai trò | Thời gian</code>, <code>-</code> gạch đầu dòng, <code>**đậm**</code>.',
+    built: 'Đã sắp CV vào mẫu', builtD: 'Không dùng AI: máy chỉ sắp xếp đúng chữ bạn đã viết, không thêm gì.', fill: 'Còn {n} chỗ trong [ngoặc vuông] cần bạn tự điền (tên trường, ngày tháng, liên hệ…).', fillNone: 'Kiểm tra lại từng dòng rồi tải về.',
+    fit: 'Mức khớp với việc này', fitNote: 'Sửa không cần AI chỉ sắp xếp lại và thêm phần Tóm tắt từ điều đã có trong CV, nên điểm khớp giữ nguyên. Muốn điểm cao hơn: học thêm kỹ năng còn thiếu rồi mới ghi vào CV.',
+    changes: 'Đã sửa gì', nochange: 'CV đã xếp đúng thứ tự, không cần đổi.', has: 'CV đã có', lacks: 'CV còn thiếu',
+    polished: 'AI đã viết lại câu chữ', aiNotes: 'Ghi chú của AI', checkLines: 'Đọc kỹ từng dòng: AI có thể viết sai. Mọi con số và việc làm phải đúng là của bạn.',
+    stop: 'Dừng', stopped: 'Đã dừng.', aiwait: 'Đang hỏi AI…', aiErr: 'Lỗi: {e}. Thử lại sau.', copied: 'Đã chép chữ CV.', copyBlocked: 'Trình duyệt chặn chép: mở “Sửa chữ trong CV” và tự chép.',
+    usedcv: 'Đã đưa CV này vào bước 1 và tìm việc.',
+    foot: 'Dữ liệu việc làm: VietJobs (TopCV, 2025). Máy chấm offline: từ điển ~60 kỹ năng Việt–Anh, trọng số TF-IDF và bộ phân loại Naive Bayes học từ 300 tin. Không cần dán số điện thoại, email, địa chỉ.',
+  },
+  en: {
+    tag: 'Career assistant', theme: 'Theme', light: 'Light', dark: 'Dark', auto: 'Auto',
+    h1: 'Find internships that fit your CV', sub: 'For business students in Vietnam: compare your CV with 300 real job posts, see what you are missing, then build a Harvard-style CV and tailor it to each job.',
+    st1: 'Add your CV', st2: 'Pick what to do', st3: 'Read the result, download your CV',
+    expect: 'Takes about a minute. Scoring runs in your browser: no AI, your CV is not sent anywhere. You need: your CV (file or text), and a job post if you want to tailor it.',
+    s1: 'Add your CV', upload: '<span><b>Upload your CV</b> or drop it here<br>PDF, Word (.docx), TXT, Markdown or a photo</span>', or: 'or paste the text below',
+    cvlabel: 'CV text', cvph: 'Paste your CV: major, year, skills, experience, projects, languages…', nocv: 'No CV yet? Try a sample:', sA: 'Accounting', sB: 'Marketing', sC: 'Weak CV', blank: 'or start from a blank Harvard template',
+    ready: '✓ CV added ({n} words). Go to step 2.', loaded: 'Read {f}. Check the text, then go to step 2.', reading: 'Reading {f}…', readingAI: 'Asking the AI to read the photo…', cantread: 'Could not read {f}: {e}.',
+    s2: 'What do you want to do?',
+    gMatch: 'Find internships that fit me', gMatchD: 'Rank 300 real posts by fit, see missing skills and how to close them.',
+    gBuild: 'Make a clean Harvard-style CV', gBuildD: 'Put your CV into a standard template, download PDF or Word.',
+    gTailor: 'Tailor my CV to one job', gTailorD: 'Paste a job post: see how well your CV fits and move what matters to the top.',
+    field: 'Field (optional)', anyfield: 'Any field', city: 'City (optional)', cityph: 'e.g. Hà Nội, Hồ Chí Minh', go: 'Find my matches',
+    cvlang: 'CV heading language', same: 'Same as my CV', langnote: 'Without AI only the section headings change. To translate or rewrite the wording, press “Rewrite wording with AI” once you have a CV.', build: 'Build my CV',
+    jdlink: 'Job post link, or a job ID from the results (e.g. J134)', jdlinkph: 'https://… or J134', read: 'Read', jd: 'Job post text', jdph: 'Press Read above, or open the job post, copy the description and requirements and paste them here', tailor: 'Tailor my CV to this job',
+    jdsum: '<b>This job asks for:</b> {c}. <b>Experience:</b> {x}. <b>Languages:</b> {l}. <b>Closest field:</b> {f}.', noexp: 'not required', none: 'none required', months: '{n} months',
+    needcv: 'No CV yet: upload or paste it in step 1 first.', needjd: 'No job post yet: paste it above, read a link or enter a job ID.',
+    readok: 'Read {n} characters. Check them below.', nolinkClaude: 'Links cannot be opened inside Claude. Open the page, select all (Ctrl+A), copy and paste it below. Job IDs like J134 still work.', badlink: 'A link starts with https://',
+    blocked: 'This site blocks automatic reading: open the post, copy the job description and paste it below.', walled: 'This site needs a login or hides its text: open it, copy and paste below.', nojob: 'No job with ID {id}.',
+    s3: 'Result',
+    prof: 'What your CV shows', profFields: '<b>Closest fields:</b> {f}', profSkills: 'Skills', profSoft: 'Soft skills', profLang: '<b>Languages:</b> {l}', profExp: '<b>Experience and projects:</b> {n} entries{m}', profM: ', about {m} months', nolang: 'none found', nothing: 'no skills from the list found yet',
+    profFix: 'If anything is wrong, fix your CV in step 1 and run it again.', found: 'Scored {N} posts{c}; {n} reach 60 or more. Your 3 best fits:', inCity: ' in {c}', nofound: 'No post matches the filters. Remove the city or field and try again.',
+    pSkills: 'Skills', pField: 'Field', pExp: 'Experience', pLang: 'Language',
+    whyHas: 'Your CV shows {ok}.', whyMiss: ' The post also asks for {m}.', whyAll: ' Your CV covers almost all main requirements.', whyLang: ' It needs {l}.', whyExp: ' Experience required: {x}.', whyNone: 'Your CV shows none of the skills this post names.',
+    gaps: 'How to close the gaps', post: 'Read the job post', fixFor: 'Tailor my CV to this job', weak: 'No job scores above 50 yet. Start with {f} and do the gap actions below first.',
+    more: 'Show 3 more', check: 'The data is a 2025 TopCV snapshot: check the live post before applying.',
+    askT: 'Ask the AI assistant', askD: 'The only part that needs AI. Each question uses one free API call and can take 10–60 seconds.', askph: 'e.g. What should I learn first this month?', send: 'Send',
+    tpl: 'CV template', harvard: 'Harvard', modern: 'Modern', compact: 'Compact', copy: 'Copy text', otherfmt: 'Other formats', usecv: 'Use this CV to find jobs', polish: '✨ Rewrite wording with AI',
+    edit: 'Edit the CV text', mdhelp: '<code>#</code> name, <code>##</code> section, <code>### Organization | City</code>, next line <code>Role | Dates</code>, <code>-</code> bullet, <code>**bold**</code>.',
+    built: 'Your CV is in the template', builtD: 'No AI: the engine only arranges the words you wrote, it adds nothing.', fill: '{n} spots in [square brackets] are for you to fill in (university, dates, contact…).', fillNone: 'Check every line, then download.',
+    fit: 'Fit with this job', fitNote: 'Tailoring without AI only reorders and adds a Summary from facts already in your CV, so the fit score stays the same. To raise it: learn a missing skill first, then add it.',
+    changes: 'What changed', nochange: 'Your CV is already in the best order.', has: 'Your CV has', lacks: 'Your CV lacks',
+    polished: 'The AI rewrote the wording', aiNotes: 'AI notes', checkLines: 'Read every line: the AI can be wrong. Every number and task must really be yours.',
+    stop: 'Stop', stopped: 'Stopped.', aiwait: 'Asking the AI…', aiErr: 'Error: {e}. Please try again later.', copied: 'CV text copied.', copyBlocked: 'Copy was blocked: open “Edit the CV text” and copy it yourself.',
+    usedcv: 'This CV is now in step 1 and matched.',
+    foot: 'Job data: VietJobs (TopCV, 2025). Offline engine: a ~60-skill Vietnamese–English lexicon, TF-IDF weights and a Naive Bayes classifier learned from the 300 posts. No need to paste your phone, email or address.',
+  },
+};
+let LANG = 'vi';
+try { LANG = localStorage.getItem('cvfit-lang') || (navigator.language?.startsWith('vi') ? 'vi' : 'en'); } catch {}
+const t = (k, v = {}) => String(T[LANG][k] ?? T.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+
+function applyLang(l) {
+  if (l) { LANG = l; try { localStorage.setItem('cvfit-lang', l); } catch {} }
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nLabel)));
+  document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
+  const f = $('field').value;
+  $('field').innerHTML = `<option value="">${t('anyfield')}</option>` + E.FIELDS.map((x) => `<option value="${esc(x)}">${esc(E.fieldName(x, LANG))}</option>`).join('');
+  $('field').value = f;
+  $('tpls').innerHTML = Object.keys(CV.TEMPLATES).map((k) => `<button class="chip" data-tpl="${k}" aria-pressed="${k === tpl}">${t(k)}</button>`).join('');
+  ready(); jdInfo();
+  if (view) view();
+}
+document.querySelectorAll('[data-lang]').forEach((b) => b.onclick = () => applyLang(b.dataset.lang));
+
+// Theme: Light / Dark / Auto, remembered
+function theme(v) {
+  if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+  document.querySelectorAll('[data-th]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.th === (v || '')));
+  try { localStorage.setItem('cvfit-theme', v || ''); } catch {}
+}
+document.querySelectorAll('[data-th]').forEach((b) => b.onclick = () => theme(b.dataset.th));
+{ let v = ''; try { v = localStorage.getItem('cvfit-theme') || ''; } catch {} theme(v); }
+
+// ---- Motion (Animate UI tokens, vanilla): springs become CSS linear() curves ----
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const hasLinear = CSS.supports('transition-timing-function', 'linear(0, 1)');
+function spring(k, c) {
+  const dt = 1 / 60, pts = [0]; let x = 0, v = 0;
+  for (let i = 0; i < 240; i++) { v += (-k * (x - 1) - c * v) * dt; x += v * dt; pts.push(+x.toFixed(4)); if (Math.abs(x - 1) < 0.001 && Math.abs(v) < 0.01) break; }
+  pts.push(1);
+  return { pts, duration: pts.length * dt * 1000, easing: hasLinear ? `linear(${pts.join(', ')})` : 'cubic-bezier(0.23, 1, 0.32, 1)' };
+}
+const S = { press: spring(550, 30), entrance: spring(200, 20), number: spring(90, 50) };
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+if (hasLinear) document.documentElement.style.cssText += `--press-ease:${S.press.easing};--press-dur:${Math.round(S.press.duration)}ms`;
+function enter(els) {
+  [...els].forEach((el, i) => {
+    const delay = Math.min(i, 12) * 30;
+    el.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 300, easing: EASE_OUT, delay, fill: 'backwards' });
+    if (!reduce.matches) el.animate([{ transform: 'translateY(10px)' }, { transform: 'none' }], { duration: S.entrance.duration, easing: S.entrance.easing, delay, fill: 'backwards' });
+  });
+}
+// Numbers count up and meters slide in on spring.number; reduced motion shows final values at once.
+function countUp(root) {
+  if (reduce.matches) return;
+  root.querySelectorAll('[data-n]').forEach((el) => {
+    const n = +el.dataset.n, t0 = performance.now(), { pts } = S.number;
+    const tick = (now) => { const k = Math.min(Math.floor((now - t0) / (1000 / 60)), pts.length - 1); el.textContent = Math.round(n * pts[k]); if (k < pts.length - 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  root.querySelectorAll('.meter i').forEach((i) => i.animate([{ transform: 'translateX(-100%)' }, { transform: getComputedStyle(i).transform }], { duration: S.number.duration, easing: S.number.easing }));
+}
+
+// Minimal Markdown for AI answers. Text is escaped first, so model output can't inject HTML.
+function md(src) {
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out = []; let list = false, table = false;
+  const flush = () => { if (list) out.push('</ul>'); if (table) out.push('</table></div>'); list = table = false; };
+  for (const line of String(src).split('\n')) {
+    const s = line.trim();
+    if (s.startsWith('|')) {
+      const cells = s.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (cells.every((c) => /^:?-{2,}:?$/.test(c))) continue;
+      if (!table) { flush(); out.push('<div class="scroll"><table>'); table = true; }
+      out.push('<tr>' + cells.map((c) => `<td>${inline(c)}</td>`).join('') + '</tr>'); continue;
+    }
+    if (/^[-*•]\s+/.test(s)) { if (table) flush(); if (!list) { out.push('<ul>'); list = true; } out.push('<li>' + inline(s.replace(/^[-*•]\s+/, '')) + '</li>'); continue; }
+    flush();
+    const h = s.match(/^(#{1,4})\s+(.*)/);
+    if (h) out.push(`<h3>${inline(h[2])}</h3>`); else if (s) out.push('<p>' + inline(s) + '</p>');
+  }
+  flush(); return out.join('');
+}
+
+// ================= step 1: the CV =================
 const SAMPLES = {
   A: `Third-year student, Accounting & Auditing, Hanoi.
 Skills: Excel (VLOOKUP, SUMIFS, PivotTable, basic charts); MISA accounting software (used in class); Google Workspace; English: IELTS 6.5.
@@ -217,245 +407,69 @@ Experience: volunteer at a university job fair (one day, 2025): guided visitors 
 Wants: an internship in Logistics & Supply Chain.
 Soft skills: friendly, good at talking with people.`,
 };
-
-const $ = (id) => document.getElementById(id);
-
-// Theme: Light / Dark / Auto (follows the device or the Claude viewer), remembered in this browser.
-function theme(t) {
-  if (t) document.documentElement.dataset.theme = t; else if (t === '') delete document.documentElement.dataset.theme;
-  document.querySelectorAll('[data-th]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.th === (t ?? '')));
-  try { localStorage.setItem('cvfit-theme', t ?? ''); } catch {}
+const cvText = () => $('cv').value.trim();
+const say = (id, s, err) => { $(id).innerHTML = s ? esc(s) : ''; $(id).classList.toggle('err', !!err); };
+function ready() {
+  const n = cvText().split(/\s+/).filter(Boolean).length;
+  $('ready').hidden = !n; $('ready').textContent = t('ready', { n });
 }
-document.querySelectorAll('[data-th]').forEach((b) => b.onclick = () => theme(b.dataset.th));
-{ let t = ''; try { t = localStorage.getItem('cvfit-theme') || ''; } catch {} theme(t || null); }
-const history = []; // [{role:'user'|'model', text}]
+$('cv').addEventListener('input', ready);
+document.querySelectorAll('[data-cv]').forEach((b) => b.onclick = () => { $('cv').value = SAMPLES[b.dataset.cv]; ready(); enter([$('cv')]); say('s1msg', ''); });
+$('blank').onclick = () => { built = true; goal('build'); setMD(CV.BLANK); showCV('', () => { $('report').innerHTML = `<p class="subh">${t('built')}</p><p>${t('fillNone')}</p>`; }); };
 
-// ---- Motion (Animate UI tokens, vanilla): springs become CSS linear() curves ----
-const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const hasLinear = CSS.supports('transition-timing-function', 'linear(0, 1)');
-function spring(stiffness, damping) { // mass 1, sampled at 60 fps until it settles
-  const dt = 1 / 60, pts = [0]; let x = 0, v = 0;
-  for (let i = 0; i < 240; i++) {
-    v += (-stiffness * (x - 1) - damping * v) * dt; x += v * dt; pts.push(+x.toFixed(4));
-    if (Math.abs(x - 1) < 0.001 && Math.abs(v) < 0.01) break;
-  }
-  pts.push(1);
-  return { pts, duration: pts.length * dt * 1000, easing: hasLinear ? `linear(${pts.join(', ')})` : 'cubic-bezier(0.23, 1, 0.32, 1)' };
-}
-const S = { press: spring(550, 30), entrance: spring(200, 20), number: spring(90, 50) };
-const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-if (hasLinear) document.documentElement.style.cssText += `--press-ease:${S.press.easing};--press-dur:${Math.round(S.press.duration)}ms`;
-
-// Entrance: fade + un-blur on ease.out (0.3s), slide on spring.entrance, 30ms stagger. Reduced motion keeps fade + blur only.
-function enter(els) {
-  [...els].forEach((el, i) => {
-    const delay = Math.min(i, 12) * 30;
-    el.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 300, easing: EASE_OUT, delay, fill: 'backwards' });
-    if (!reduce.matches) el.animate([{ transform: 'translateY(10px)' }, { transform: 'none' }], { duration: S.entrance.duration, easing: S.entrance.easing, delay, fill: 'backwards' });
-  });
-}
-// Scores "88/100": counting number + bar sliding in its track on spring.number. Reduced motion: final value at once.
-function scores(root) {
-  root.querySelectorAll('td b').forEach((b) => {
-    const m = b.textContent.trim().match(/^(\d{1,3})\s*\/\s*100$/); if (!m) return;
-    const n = Math.min(+m[1], 100);
-    b.className = 'score'; b.setAttribute('aria-label', `${n} out of 100`);
-    b.innerHTML = `<span aria-hidden="true">${reduce.matches ? n : 0}</span><span class="bar" aria-hidden="true"><i style="--v:${n}%"></i></span>`;
-    if (reduce.matches) return;
-    const num = b.firstChild, t0 = performance.now(), { pts } = S.number;
-    const tick = (t) => { const k = Math.min(Math.floor((t - t0) / (1000 / 60)), pts.length - 1); num.textContent = Math.round(n * pts[k]); if (k < pts.length - 1) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
-    b.querySelector('i').animate([{ transform: 'translateX(-100%)' }, { transform: `translateX(${n - 100}%)` }], { duration: S.number.duration, easing: S.number.easing });
-  });
-}
-enter(document.querySelectorAll('[data-enter]'));
-
-document.querySelectorAll('[data-cv]').forEach((b) => b.onclick = () => { $('cv').value = SAMPLES[b.dataset.cv]; enter([$('cv')]); });
-
-// Minimal Markdown: headings, bold, code, lists, tables. Text is escaped first, so model output can't inject HTML.
-function md(src) {
-  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
-  const out = []; let list = false, table = false;
-  const flush = () => { if (list) out.push('</ul>'); if (table) out.push('</table></div>'); list = table = false; };
-  for (const line of src.split('\n')) {
-    const t = line.trim();
-    if (t.startsWith('|')) {
-      const cells = t.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
-      if (cells.every((c) => /^:?-{2,}:?$/.test(c))) continue;
-      const tag = table ? 'td' : 'th';
-      if (!table) { flush(); out.push('<div class="scroll"><table>'); table = true; }
-      out.push('<tr>' + cells.map((c) => `<${tag}>${inline(c)}</${tag}>`).join('') + '</tr>');
-      continue;
-    }
-    if (/^[-*•]\s+/.test(t)) {
-      if (table) flush();
-      if (!list) { out.push('<ul>'); list = true; }
-      out.push('<li>' + inline(t.replace(/^[-*•]\s+/, '')) + '</li>');
-      continue;
-    }
-    flush();
-    const h = t.match(/^(#{1,4})\s+(.*)/);
-    if (h) out.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`);
-    else if (t && !/^-{3,}$/.test(t)) out.push('<p>' + inline(t) + '</p>');
-  }
-  flush();
-  return out.join('');
-}
-
-function add(role, html) {
-  const empty = document.querySelector('.empty'); if (empty) empty.remove();
-  const div = document.createElement('div');
-  div.className = 'msg ' + role;
-  if (role === 'user') div.textContent = html; else div.innerHTML = html;
-  $('thread').append(div);
-  enter([div]);
-  div.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
-  return div;
-}
-
-function busy(on) {
-  const go = $('go'); go.disabled = on;
-  go.textContent = on ? 'Matching…' : 'Find my matches';
-  go.animate([{ opacity: 0, filter: 'blur(2px)' }, { opacity: 1, filter: 'blur(0px)' }], { duration: 200, easing: EASE_OUT });
-}
-
-async function send(text) {
-  history.push({ role: 'user', text });
-  add('user', text.length > 300 ? text.slice(0, 300) + '…' : text);
-  const box = add('model', '<p class="steps loading">CV Fit is reading your CV and searching 300 job posts…</p>');
-  $('status').textContent = 'Searching job posts…';
-  busy(true);
-  const plain = (s) => md(String(s)).replace(/<\/?p>/g, '');
-  const stepsHtml = (steps = []) => steps.length ? `<details class="steps"><summary>Agent steps (${steps.length} tool calls)</summary><ul>${
-    steps.map((s) => `<li>${plain(s.tool)}(${plain(JSON.stringify(s.args))}) → ${plain(s.result)}</li>`).join('')}</ul></details>` : '';
-  try {
-    const data = await callAgent(history);
-    history.push({ role: 'model', text: data.text });
-    box.innerHTML = stepsHtml(data.steps) + md(data.text);
-    enter(box.children); scores(box);
-    $('status').textContent = 'Answer ready.';
-    $('followup').hidden = false;
-  } catch (e) {
-    history.pop();
-    box.innerHTML = stepsHtml(e.steps) + `<p class="error">Sorry, something went wrong: ${plain(e.message)}. Please try again.</p>`;
-    enter(box.children);
-    $('status').textContent = 'Something went wrong.';
-  } finally { busy(false); }
-}
-
-// Two back ends, same tools and prompt (api/_tools.js):
-// on claude.ai (artifact) the page asks Claude and runs the tools in the browser; on Vercel it calls /api/chat (Gemini).
-async function callAgent(messages) {
-  const sample = window.claude?.use ? await window.claude.use('sample') : null;
-  if (sample) {
-    const { SYSTEM, TOOLS, runTool, stepOf } = await import('./api/_tools.js');
-    const steps = [];
-    const tools = TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: t.parameters,
-      execute: (args = {}) => { const r = runTool(t.name, args); steps.push(stepOf(t.name, args, r)); return r; } }));
-    const input = messages.map((m, i) => ({ role: m.role === 'model' ? 'assistant' : 'user', content: i ? m.text : `${SYSTEM}\n\n---\n\n${m.text}` }));
-    try { return { text: (await sample(input, { tools, cache: false })).text, steps }; }
-    catch (e) { throw Object.assign(new Error(e.message || e.code || 'Claude error'), { steps }); }
-  }
-  const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages }) });
-  const data = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
-  if (!r.ok) throw Object.assign(new Error(data.error || 'Request failed'), { steps: data.steps });
-  return data;
-}
-
-$('go').onclick = () => {
-  const cv = $('cv').value.trim();
-  if (!cv) return $('cv').focus();
-  const prefs = [$('field').value && `Preferred field: ${$('field').value}.`, $('city').value.trim() && `Preferred city: ${$('city').value.trim()}.`].filter(Boolean).join(' ');
-  history.length = 0; $('thread').innerHTML = '';
-  send(`Match my CV. ${prefs || 'No field or city preference.'}\n\nCV:\n${cv}`);
-};
-$('followup').onsubmit = (e) => { e.preventDefault(); const q = $('ask').value.trim(); if (q) { $('ask').value = ''; send(q); } };
-
-// ================= CV Studio =================
-const CV = import('./cv.js');
+// ================= AI, only for light, user-triggered jobs =================
 const inClaude = () => !!window.claude?.use;
+let stopper = null;
+function busy(on, label) {
+  $('busy').hidden = !on;
+  clearInterval(busy.timer);
+  if (!on) return;
+  $('btext').textContent = label;
+  const t0 = Date.now(); $('btime').textContent = '0s';
+  busy.timer = setInterval(() => { $('btime').textContent = Math.round((Date.now() - t0) / 1000) + 's'; }, 1000);
+}
+$('bstop').onclick = () => stopper?.();
+// One prompt in, one JSON value out: Claude on claude.ai, Gemini (/api/chat) on Vercel. Stop: aborts the request.
+async function askJSON(prompt, image) {
+  const ctl = new AbortController();
+  const stopped = new Promise((_, no) => { stopper = () => { ctl.abort(); no(Object.assign(new Error(t('stopped')), { stop: true })); }; });
+  busy(true, t('aiwait'));
+  try {
+    const work = (async () => {
+      if (inClaude()) { const sample = await window.claude.use('sample'); return sample.json(prompt, image ? { images: [image], cache: false } : { cache: false }); }
+      const body = { prompt };
+      if (image) {
+        if (image.size > 3e6) throw new Error('photo over 3 MB');
+        body.image = { mime: image.type, data: await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(image); }) };
+      }
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+      const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+      if (!r.ok) throw new Error(d.error || 'Request failed');
+      return d.data;
+    })();
+    return await Promise.race([work, stopped]);
+  } finally { busy(false); stopper = null; }
+}
 const errText = (e) => e?.code === 'not_granted' ? 'Claude was not allowed for this page' : (e?.message || e?.code || String(e));
 
-function tab(name) {
-  for (const t of ['match', 'studio']) {
-    $('t-' + t).setAttribute('aria-selected', t === name);
-    $('p-' + t).hidden = t !== name;
-  }
-  enter([$('p-' + name)]);
-}
-$('t-match').onclick = () => tab('match');
-$('t-studio').onclick = () => tab('studio');
-$('go').addEventListener('click', () => tab('match'));
-
-const smsg = (s, err) => { $('smsg').textContent = s; $('smsg').classList.toggle('error', !!err); };
-let draft; try { draft = localStorage.getItem('cvfit-md'); } catch {}
-
-CV.then(({ TEMPLATES, CV_CSS, BLANK }) => {
-  document.head.append(Object.assign(document.createElement('style'), { textContent: CV_CSS }));
-  $('tpl').innerHTML = Object.entries(TEMPLATES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-  setMD(draft || BLANK);
-});
-
-async function setMD(text) {
-  $('md').value = text;
-  await preview();
-  enter($('preview').children);
-}
-async function preview() {
-  const { parseCV, cvHTML } = await CV;
-  $('preview').innerHTML = cvHTML(parseCV($('md').value), $('tpl').value || 'harvard');
-  try { localStorage.setItem('cvfit-md', $('md').value); } catch {}
-}
-let raf; $('md').oninput = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(preview); };
-$('tpl').onchange = () => preview().then(() => enter($('preview').children));
-$('blank').onclick = async () => setMD((await CV).BLANK);
-
-// One prompt in, one JSON value out: Claude on claude.ai, Gemini (/api/chat) on Vercel.
-async function askJSON(prompt, image) {
-  const sample = inClaude() ? await window.claude.use('sample') : null;
-  if (sample) return sample.json(prompt, image ? { images: [image], cache: false } : { cache: false });
-  const body = { prompt };
-  if (image) {
-    if (image.size > 3e6) throw new Error('Photo is over 3 MB: crop it or use a smaller one');
-    body.image = { mime: image.type, data: await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.readAsDataURL(image); }) };
-  }
-  const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
-  if (!r.ok) throw new Error(d.error || 'Request failed');
-  return d.data;
-}
-
-async function running(btn, label, job) {
-  const old = btn.textContent; btn.disabled = true; btn.textContent = label;
-  try { return await job(); } catch (e) { smsg('Sorry: ' + errText(e) + '.', true); } finally { btn.disabled = false; btn.textContent = old; }
-}
-
-// ---- upload: PDF / DOCX / TXT / MD / HTML as text; photos and scanned PDFs are read by the AI ----
-async function pdfPageImage() { // first page of the last scanned PDF as PNG
-  const page = await window._scan.getPage(1), vp = page.getViewport({ scale: 2 });
+// ---- upload ----
+async function pdfPageImage(pdf) {
+  const page = await pdf.getPage(1), vp = page.getViewport({ scale: 2 });
   const c = Object.assign(document.createElement('canvas'), { width: vp.width, height: vp.height });
   await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 async function upload(file) {
   if (!file) return;
-  const box = $('drop').querySelector('span'), old = box.innerHTML;
-  box.textContent = `Reading ${file.name}…`;
+  say('s1msg', t('reading', { f: file.name }));
   try {
-    const { readFile } = await CV;
-    let { text, image, scanned } = await readFile(file);
-    if (scanned) { window._scan = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; image = await pdfPageImage(); }
-    if (image) {
-      box.textContent = 'Reading the photo with AI…';
-      text = String((await askJSON('This image is a CV. Transcribe all of its text in reading order, keeping headings and bullet points (use "- " for bullets). Reply with only JSON: {"text": "<the CV text>"}', image))?.text || '');
-    }
-    if (!text.trim()) throw new Error('no text found in this file');
-    $('cv').value = text.trim();
-    enter([$('cv')]);
-    box.innerHTML = old;
-    smsg(`Loaded ${file.name}. Press Build my CV to put it in a template.`);
-  } catch (e) { box.innerHTML = old; smsg(`Could not read ${file.name}: ${errText(e)}.`, true); tab('studio'); }
+    let { text, image, scanned } = await CV.readFile(file);
+    if (scanned) image = await pdfPageImage(await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise);
+    if (image) { say('s1msg', t('readingAI')); text = String((await askJSON('This image is a CV. Transcribe all of its text in reading order, keeping headings and bullet points (use "- " for bullets). Reply with only JSON: {"text": "<the CV text>"}', image))?.text || ''); }
+    if (!text.trim()) throw new Error('no text');
+    $('cv').value = text.trim(); ready(); enter([$('cv')]);
+    say('s1msg', t('loaded', { f: file.name }));
+  } catch (e) { say('s1msg', t('cantread', { f: file.name, e: errText(e) }), true); }
 }
 $('file').onchange = (e) => { upload(e.target.files[0]); e.target.value = ''; };
 const drop = $('drop');
@@ -463,60 +477,204 @@ drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
 drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); upload(e.dataTransfer.files[0]); };
 
-// ---- build + tailor ----
-$('build').onclick = () => running($('build'), 'Building your CV…', async () => {
-  const raw = $('cv').value.trim();
-  if (!raw) { smsg('Paste or upload your CV on the left first, or start from a blank template.', true); return $('cv').focus(); }
-  const { buildPrompt } = await CV;
-  smsg('Building your CV… this takes 10–60 seconds.');
-  const d = await askJSON(buildPrompt(raw, $('lang').value));
-  if (!d?.cv) throw new Error('the answer had no CV');
-  await setMD(d.cv);
-  report([['What I did', d.notes]]);
-  smsg('Done. Check every line, fill in your contact details, then export.');
-});
+// ================= step 2: one goal at a time =================
+function goal(g) {
+  document.querySelector(`[name=goal][value=${g}]`).checked = true;
+  document.querySelectorAll('[data-for]').forEach((d) => { d.hidden = d.dataset.for !== g; });
+  say('s2msg', '');
+}
+document.querySelectorAll('[name=goal]').forEach((r) => r.onchange = () => { goal(r.value); enter([document.querySelector(`[data-for=${r.value}]`)]); });
+const needCV = () => { if (cvText()) return false; say('s2msg', t('needcv'), true); $('cv').focus(); return true; };
 
-$('tailor').onclick = () => running($('tailor'), 'Tailoring…', async () => {
+// ================= step 3: results =================
+let view = null; // re-renders the current result when the language changes
+function show(which) {
+  $('s3').hidden = false;
+  $('r-match').hidden = which !== 'match'; $('r-cv').hidden = which !== 'cv';
+  $('s3').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+}
+const L = (id) => E.label(id, LANG);
+const chips = (ids, cls) => ids.length ? `<ul class="kw">${ids.map((id) => `<li class="${cls}">${esc(L(id))}</li>`).join('')}</ul>` : '';
+const meter = (label, v, max) => `<div><span>${label}</span><span><b data-n="${v}">${v}</b>/${max}</span><span class="meter"><i style="--v:${Math.round(100 * v / max)}%"></i></span></div>`;
+const partsHTML = (p) => `<div class="parts">${meter(t('pSkills'), p.skills, 40)}${meter(t('pField'), p.field, 25)}${meter(t('pExp'), p.exp, 20)}${meter(t('pLang'), p.lang, 15)}</div>`;
+const hard = (ids) => ids.filter((id) => !E.CONCEPT[id]?.soft);
+const list = (arr) => arr.join(LANG === 'vi' ? ', ' : ', ');
+
+// ---- match ----
+let match = null, shown = 3, qa = [];
+function runMatch() {
+  if (needCV()) return;
+  match = E.matchJobs(cvText(), { field: $('field').value, city: $('city').value });
+  shown = 3; qa = []; $('answers').innerHTML = '';
+  view = renderMatch; renderMatch(); show('match');
+  $('status').textContent = t('found', { n: match.jobs.filter((r) => r.total >= 60).length, N: match.jobs.length, c: '' });
+}
+$('go').onclick = runMatch;
+
+function renderMatch() {
+  const { cv, jobs } = match;
+  const fields = Object.entries(cv.fieldP).sort((a, b) => b[1] - a[1]).slice(0, 2).filter(([, p]) => p > 0.1).map(([f, p]) => `${esc(E.fieldName(f, LANG))} (${Math.round(p * 100)}%)`).join(', ');
+  const langs = Object.entries(cv.langs).map(([k, v]) => E.label(k, LANG) + (v.label ? ` (${v.label})` : '')).join(', ') || t('nolang');
+  const hs = hard([...cv.concepts]), ss = [...cv.concepts].filter((id) => E.CONCEPT[id]?.soft);
+  $('profile').innerHTML = `<p class="subh">${t('prof')}</p><p style="margin:0">${t('profFields', { f: fields })}</p>
+    <p style="margin:8px 0 0">${t('profSkills')}:</p>${hs.length ? chips(hs, 'ok') : `<p class="note">${t('nothing')}</p>`}
+    ${ss.length ? `<p style="margin:8px 0 0">${t('profSoft')}:</p>${chips(ss, '')}` : ''}
+    <p style="margin:8px 0 0">${t('profLang', { l: esc(langs) })} · ${t('profExp', { n: cv.entries, m: cv.months ? t('profM', { m: cv.months }) : '' })}</p>
+    <p class="note">${t('profFix')}</p>`;
+  const city = $('city').value.trim();
+  const head = jobs.length ? `<p style="margin:0">${t('found', { n: jobs.filter((r) => r.total >= 60).length, N: jobs.length, c: city ? t('inCity', { c: esc(city) }) : '' })}</p>` : `<p class="err">${t('nofound')}</p>`;
+  const weak = jobs.length && jobs[0].total < 50 ? `<p class="err">${t('weak', { f: esc(E.fieldName(Object.entries(cv.fieldP).sort((a, b) => b[1] - a[1])[0][0], LANG)) })}</p>` : '';
+  $('jobs').innerHTML = head + weak + jobs.slice(0, shown).map(jobCard).join('') + `<p class="note">${t('check')}</p>`;
+  $('more').hidden = shown >= jobs.length;
+  enter($('jobs').children); countUp($('jobs')); countUp($('profile'));
+}
+
+function jobCard(r) {
+  const j = r.job, ok = hard(r.matched).slice(0, 4).map(L), miss = hard(r.missing).slice(0, 3).map(L);
+  let why = ok.length ? t('whyHas', { ok: list(ok) }) + (miss.length ? t('whyMiss', { m: list(miss) }) : t('whyAll')) : t('whyNone') + (miss.length ? t('whyMiss', { m: list(miss) }) : '');
+  if (r.langMissing.length) why += t('whyLang', { l: list(r.langMissing.map(L)) });
+  if (j.experience_required && !/không yêu cầu/i.test(j.experience_required)) why += t('whyExp', { x: j.experience_required });
+  const gaps = hard(r.missing).slice(0, 4);
+  const meta = [j.job_id, E.fieldName(j.field, LANG), j.location, j.salary, j.contract_type].filter(Boolean).map(esc).join(' · ');
+  return `<article class="card job">
+    <div class="jhead"><div><h3 class="jt">${esc(j.job_title)}</h3><div class="meta">${meta}</div></div><div class="big" aria-label="${r.total}/100"><span data-n="${r.total}">${r.total}</span><small>/100</small></div></div>
+    ${partsHTML(r.parts)}
+    <p class="why">${esc(why)}</p>
+    ${chips(hard(r.matched).slice(0, 6), 'ok')}${chips([...hard(r.missing).slice(0, 5), ...r.langMissing], 'no')}
+    ${gaps.length ? `<details><summary>${t('gaps')}</summary><ul>${gaps.map((id) => `<li><b>${esc(L(id))}:</b> ${esc(E.action(id, LANG))}</li>`).join('')}</ul></details>` : ''}
+    <details><summary>${t('post')}</summary><div class="post">${esc(CV.jobText(j))}</div></details>
+    <div class="actions"><button class="primary" data-fix="${j.job_id}">${t('fixFor')}</button></div>
+  </article>`;
+}
+$('more').onclick = () => { shown += 3; renderMatch(); };
+$('jobs').onclick = (e) => {
+  const id = e.target.closest('[data-fix]')?.dataset.fix; if (!id) return;
+  goal('tailor'); $('jdlink').value = id; $('jd').value = CV.jobText(E.getJob(id)); jdInfo();
+  runTailor();
+};
+
+// ---- follow-up questions: the AI part (one call each, with the offline results as context) ----
+$('followup').onsubmit = async (e) => {
+  e.preventDefault();
+  const q = $('ask').value.trim(); if (!q || !match) return;
+  $('ask').value = '';
+  const top = match.jobs.slice(0, 8).map((r) => `- ${r.job.job_id} ${r.job.job_title} (${r.job.field}, ${r.job.location}, ${r.job.salary}): ${r.total}/100; CV has: ${r.matched.join(', ')}; missing: ${r.missing.join(', ')}`).join('\n');
+  const prompt = `You are CV Fit, a career assistant for Vietnamese business students. Answer in ${LANG === 'vi' ? 'Vietnamese' : 'English'}, under 180 words, Markdown, starting directly with the answer.
+Use only the CV and the job matches below (scored by an offline engine: skills 40, field 25, experience 20, language 15). Never invent a job, company, salary, number or requirement; if the answer needs data you do not have, say so. Never suggest adding a skill to the CV before the student has it.
+
+CV:
+${cvText().slice(0, 8000)}
+
+TOP MATCHES:
+${top}
+
+EARLIER QUESTIONS:
+${qa.slice(-3).map((x) => `Q: ${x.q}\nA: ${x.a}`).join('\n') || '(none)'}
+
+QUESTION: ${q}
+
+Reply with only JSON: {"answer": "<Markdown>"}`;
+  const box = document.createElement('div');
+  box.innerHTML = `<p class="q">${esc(q)}</p>`;
+  $('answers').append(box);
+  try {
+    const a = String((await askJSON(prompt))?.answer || '');
+    qa.push({ q, a }); box.insertAdjacentHTML('beforeend', md(a));
+  } catch (err) { box.insertAdjacentHTML('beforeend', `<p class="err">${esc(err.stop ? t('stopped') : t('aiErr', { e: errText(err) }))}</p>`); }
+  enter(box.children);
+};
+
+// ---- CV: build, tailor, preview, export ----
+let built = false, tpl = 'harvard';
+try { tpl = localStorage.getItem('cvfit-tpl') || 'harvard'; } catch {}
+document.head.append(Object.assign(document.createElement('style'), { textContent: CV.CV_CSS }));
+function setMD(text) { $('md').value = text; preview(); enter($('preview').children); }
+function preview() { $('preview').innerHTML = CV.cvHTML(CV.parseCV($('md').value), tpl); try { localStorage.setItem('cvfit-md', $('md').value); } catch {} }
+let raf; $('md').oninput = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(preview); };
+$('tpls').onclick = (e) => {
+  const b = e.target.closest('[data-tpl]'); if (!b) return;
+  tpl = b.dataset.tpl; try { localStorage.setItem('cvfit-tpl', tpl); } catch {}
+  $('tpls').querySelectorAll('[data-tpl]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  preview(); enter($('preview').children);
+};
+function showCV(reportMd, render) {
+  view = render || null;
+  $('report').innerHTML = render ? '' : md(reportMd);
+  if (render) render();
+  show('cv'); enter($('report').children); countUp($('report'));
+}
+const holes = (s) => (s.match(/\[[^\]]+\]/g) || []).length;
+
+$('build').onclick = () => {
+  if (needCV()) return;
+  setMD(E.parseRawCV(cvText(), $('lang').value)); built = true;
+  const render = () => { const n = holes($('md').value); $('report').innerHTML = `<p class="subh">${t('built')}</p><p class="note" style="margin-top:0">${t('builtD')}</p><p>${n ? t('fill', { n }) : t('fillNone')}</p>`; };
+  showCV('', render);
+};
+
+let tailored = null;
+function runTailor() {
   const jd = $('jd').value.trim();
-  if (!jd) { smsg('Add the job description first: read a link, a job ID, or paste it.', true); return $('jd').focus(); }
-  const { tailorPrompt } = await CV;
-  smsg('Tailoring your CV to this job… this takes 10–60 seconds.');
-  const d = await askJSON(tailorPrompt($('md').value, jd, $('extra').value.trim(), $('lang').value));
-  if (!d?.cv) throw new Error('the answer had no CV');
-  await setMD(d.cv);
-  const fit = Number.isFinite(+d.fit_before) && Number.isFinite(+d.fit_after) ? `| Fit before | Fit after |\n|---|---|\n| **${+d.fit_before}/100** | **${+d.fit_after}/100** |` : '';
-  report([['What changed', d.changes], ['Still missing, and how to close it', d.gaps]], fit);
-  smsg('Done. Read the changes, check that every line is true, then export.');
-});
-
-async function report(parts, head = '') {
-  const lines = [head, ...parts.filter(([, a]) => Array.isArray(a) && a.length).map(([t, a]) => `### ${t}\n${a.map((x) => '- ' + String(x)).join('\n')}`)];
-  $('report').innerHTML = md(lines.join('\n\n'));
-  enter($('report').children); scores($('report'));
+  if (!jd) { say('s2msg', t('needjd'), true); return $('jd').focus(); }
+  const src = built && $('md').value.trim() ? $('md').value : cvText() ? E.parseRawCV(cvText(), 'keep') : '';
+  if (!src) return needCV();
+  tailored = E.tailorOffline(src, jd);
+  setMD(tailored.md); built = true;
+  showCV('', renderTailor);
+}
+$('tailor').onclick = runTailor;
+function renderTailor() {
+  const r = tailored;
+  $('report').innerHTML = `<div class="jhead"><div><p class="subh">${t('fit')}</p><div class="meta">${esc(r.jd.title)}</div></div><div class="big"><span data-n="${r.total}">${r.total}</span><small>/100</small></div></div>
+    ${partsHTML(r.parts)}
+    <p style="margin:12px 0 0"><b>${t('has')}:</b></p>${chips(hard(r.matched), 'ok') || '<p class="note">–</p>'}
+    <p style="margin:10px 0 0"><b>${t('lacks')}:</b></p>${chips([...hard(r.missing).slice(0, 8), ...r.langMissing], 'no') || '<p class="note">–</p>'}
+    <p style="margin:12px 0 0"><b>${t('changes')}:</b></p><ul>${(r.changes.length ? r.changes : [t('nochange')]).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+    ${hard(r.missing).length ? `<details><summary>${t('gaps')}</summary><ul>${hard(r.missing).slice(0, 4).map((id) => `<li><b>${esc(L(id))}:</b> ${esc(E.action(id, LANG))}</li>`).join('')}</ul></details>` : ''}
+    <p class="note">${t('fitNote')}</p>`;
 }
 
-// ---- links: job post URL / job ID / own profiles ----
-async function readLink(input, target) {
-  const v = input.value.trim(); if (!v) return input.focus();
-  let text = '', note = '';
-  if (/^j\d{1,3}$/i.test(v)) {
-    if (inClaude()) { const [{ getJob }, { jobText }] = await Promise.all([import('./api/_tools.js'), CV]); const j = getJob({ job_id: v }); if (j.error) throw new Error(j.error); text = jobText(j); }
-    else { const r = await fetch('/api/fetch?job=' + encodeURIComponent(v)); const d = await r.json(); if (!r.ok) throw new Error(d.error); text = d.text; }
-  } else if (!/^https?:\/\//i.test(v)) throw new Error('a link starts with https://');
-  else if (inClaude()) throw new Error('links cannot be opened inside Claude. Open the page, select all (Ctrl+A), copy and paste it below');
-  else {
-    const r = await fetch('/api/fetch?url=' + encodeURIComponent(v));
-    const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
-    if (d.walled) note = /linkedin\.com\/in\//i.test(v) ? 'LinkedIn profiles need a login: on LinkedIn open your profile → Resources → Save to PDF, then upload that PDF, or copy your About and Experience here.'
-      : `This site ${d.status === 403 || d.status === 429 ? 'blocks automatic reading' : 'needs a login or hides its text'}: open it, copy the job description and paste it below.`;
-    if (!r.ok && !d.walled) throw new Error(d.error);
-    if (!d.walled) text = d.text;
-  }
-  if (text) { target.value = (target.value.trim() ? target.value.trim() + '\n\n' : '') + text; enter([target]); }
-  smsg(note || `Read ${text.length.toLocaleString()} characters. Check them below.`, !!note);
+// ---- reading a JD: dataset job IDs locally, links through /api/fetch (no AI either way) ----
+function jdInfo() {
+  const s = $('jd').value.trim();
+  if (!s) { $('jdinfo').innerHTML = ''; return; }
+  const p = E.jdProfile(s), c = hard([...p.concepts].sort((a, b) => b[1] - a[1]).map(([id]) => id)).slice(0, 8).map(L);
+  $('jdinfo').innerHTML = t('jdsum', { c: esc(c.length ? list(c) : '–'), x: p.need ? t('months', { n: p.need }) : t('noexp'), l: esc(p.langs.length ? list(p.langs.map(L)) : t('none')), f: esc(E.fieldName(p.field, LANG)) });
 }
-$('jdread').onclick = () => running($('jdread'), '…', () => readLink($('jdlink'), $('jd')));
-$('proread').onclick = () => running($('proread'), '…', () => readLink($('prolink'), $('extra')));
+let jdT; $('jd').addEventListener('input', () => { clearTimeout(jdT); jdT = setTimeout(jdInfo, 250); });
+$('jdread').onclick = async () => {
+  const v = $('jdlink').value.trim(); if (!v) return $('jdlink').focus();
+  const b = $('jdread'); b.disabled = true;
+  try {
+    let text = '', note = '';
+    if (/^j\d{1,3}$/i.test(v)) { const j = E.getJob(v); if (!j) throw new Error(t('nojob', { id: v })); text = CV.jobText(j); }
+    else if (!/^https?:\/\//i.test(v)) throw new Error(t('badlink'));
+    else if (inClaude()) throw new Error(t('nolinkClaude'));
+    else {
+      const r = await fetch('/api/fetch?url=' + encodeURIComponent(v));
+      const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+      if (d.walled) note = d.status === 403 || d.status === 429 ? t('blocked') : t('walled');
+      else if (!r.ok) throw new Error(d.error);
+      else text = d.text;
+    }
+    if (text) { $('jd').value = text; enter([$('jd')]); jdInfo(); }
+    say('s2msg', note || t('readok', { n: text.length.toLocaleString() }), !!note);
+  } catch (e) { say('s2msg', errText(e), true); } finally { b.disabled = false; }
+};
+
+// ---- optional AI rewrite of the wording ----
+$('polish').onclick = async () => {
+  const b = $('polish'); b.disabled = true;
+  try {
+    const lang = { keep: 'keep', en: 'English', vi: 'Vietnamese' }[$('lang').value];
+    const d = await askJSON(CV.buildPrompt(cvText() ? `${$('md').value}\n\nORIGINAL TEXT:\n${cvText()}` : $('md').value, lang));
+    if (!d?.cv) throw new Error('no CV in the answer');
+    setMD(d.cv); view = null;
+    $('report').innerHTML = md([`### ${t('polished')}`, t('checkLines'), ...(d.notes || []).map((n) => '- ' + n)].join('\n'));
+    enter($('report').children);
+  } catch (e) { $('report').insertAdjacentHTML('beforeend', `<p class="err">${esc(e.stop ? t('stopped') : t('aiErr', { e: errText(e) }))}</p>`); }
+  finally { b.disabled = false; }
+};
 
 // ---- export ----
 async function saveFile(filename, data) {
@@ -525,15 +683,22 @@ async function saveFile(filename, data) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'text/plain;charset=utf-8' })), download: filename });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
-document.querySelectorAll('[data-ex]').forEach((b) => b.onclick = () => running(b, '…', async () => {
-  const m = await CV, cv = m.parseCV($('md').value), tpl = $('tpl').value;
-  const base = (m.cvText(cv).split('\n')[0].normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'my') + '-CV';
-  const ex = b.dataset.ex;
-  const data = ex === 'pdf' ? await m.cvPdf(cv, tpl) : ex === 'docx' ? await m.cvDocx(cv, tpl) : ex === 'html' ? m.htmlFile(cv, tpl) : ex === 'md' ? $('md').value : m.cvText(cv);
-  await saveFile(`${base}.${ex}`, data);
-}));
-$('copy').onclick = () => navigator.clipboard.writeText($('md').value).then(() => smsg('CV text copied.'), () => smsg('Copy was blocked: select the text in the editor and copy it.', true));
-$('usecv').onclick = async () => { const m = await CV; $('cv').value = m.cvText(m.parseCV($('md').value)); enter([$('cv')]); smsg('Your CV is now on the left: press Find my matches.'); };
+document.querySelectorAll('[data-ex]').forEach((b) => b.onclick = async () => {
+  b.disabled = true;
+  try {
+    const cv = CV.parseCV($('md').value), ex = b.dataset.ex;
+    const base = (CV.cvText(cv).split('\n')[0].normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'my') + '-CV';
+    const data = ex === 'pdf' ? await CV.cvPdf(cv, tpl) : ex === 'docx' ? await CV.cvDocx(cv, tpl) : ex === 'html' ? CV.htmlFile(cv, tpl) : ex === 'md' ? $('md').value : CV.cvText(cv);
+    await saveFile(`${base}.${ex}`, data);
+  } catch (e) { $('report').insertAdjacentHTML('beforeend', `<p class="err">${esc(errText(e))}</p>`); } finally { b.disabled = false; }
+});
+$('copy').onclick = () => navigator.clipboard.writeText($('md').value).then(() => { $('status').textContent = t('copied'); $('copy').textContent = '✓'; setTimeout(() => { $('copy').textContent = t('copy'); }, 1500); }, () => $('report').insertAdjacentHTML('beforeend', `<p class="err">${t('copyBlocked')}</p>`));
+$('usecv').onclick = () => { $('cv').value = CV.cvText(CV.parseCV($('md').value)); ready(); goal('match'); runMatch(); $('status').textContent = t('usedcv'); };
+
+// ---- start ----
+{ let d = ''; try { d = localStorage.getItem('cvfit-md') || ''; } catch {} if (d) { $('md').value = d; preview(); built = true; } }
+applyLang();
+enter(document.querySelectorAll('[data-enter]'));
 </script>
 </body>
 </html>
