@@ -7,7 +7,7 @@
 | Web Vercel (https://cv-fit-tau.vercel.app) | **Có**, khoảng 1 phút sau khi có commit mới trên `main`. Nhánh khác không ảnh hưởng web chính. |
 | Bản artifact trên Claude | **Không**. Chỉ chủ repo đăng lại được. |
 
-**Lưu ý quan trọng:** Vercel đang dùng gói miễn phí (Hobby) với repo riêng tư. Gói này chỉ deploy commit **do chủ tài khoản Vercel (chủ repo, `thahnpahm`) đứng tên**. Commit do bạn đứng tên có thể bị chặn, Vercel sẽ ghi "Deployment blocked" trên GitHub. Vì vậy mọi thay đổi đi qua Pull Request, và chủ repo merge bằng **"Create a merge commit"**. Commit merge do chủ repo đứng tên nên web vẫn cập nhật.
+**Lưu ý quan trọng:** Vercel đang dùng gói miễn phí (Hobby) với repo riêng tư. Gói này chỉ deploy commit **do chủ tài khoản Vercel (chủ repo, `thahnpahm`) đứng tên**. Commit do bạn đứng tên có thể bị chặn, Vercel sẽ ghi "Deployment blocked" trên GitHub. Vì vậy mọi thay đổi đi qua Pull Request, và chủ repo merge bằng **"Create a merge commit"**. Commit merge do chủ repo đứng tên nên web vẫn cập nhật. Repo đã tắt Squash và Rebase merge, nên nút merge chỉ còn cách này.
 
 ## Quy trình
 
