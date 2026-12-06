@@ -150,6 +150,7 @@
     .loading { animation: pulse 1.6s ease-in-out infinite; background: none; color: var(--muted); }
     @keyframes pulse { 50% { opacity: .45; } }
   }
+  .trace { margin: .4em 0 0; padding-left: 1.4em; } .trace li { margin: .2em 0; }
 </style>
 </head>
 <body>
@@ -290,18 +291,21 @@ const T = {
     gaps: 'Cách bù kỹ năng còn thiếu', post: 'Xem tin tuyển dụng', fixFor: 'Sửa CV cho việc này', weak: 'Chưa việc nào vượt 50 điểm. Nên bắt đầu từ ngành {f} và làm trước các việc bù kỹ năng bên dưới.',
     more: 'Xem thêm 3 việc', check: 'Dữ liệu là ảnh chụp TopCV năm 2025: kiểm tra tin thật trước khi nộp.',
     askT: 'Hỏi trợ lý AI', askD: 'Trợ lý là một AI agent: tự quyết định tra thêm trong 300 tin (search_jobs, get_job) rồi mới trả lời. Mỗi câu tốn 1–3 lượt API miễn phí, 10–60 giây.',
-    coachOpt: 'Kèm nhận xét và kế hoạch 2 tuần của AI (1 lượt API, 10–60 giây)', coachT: 'Nhận xét và kế hoạch 2 tuần', coachWait: 'Trợ lý AI đang đọc CV và kết quả…', agentwait: 'AI agent đang tra 300 tin và trả lời…', agentSteps: 'AI đã tra {n} lần',
+    coachOpt: 'Kèm nhận xét và kế hoạch 2 tuần của AI (nhóm agent: 2–4 lượt API, 10–60 giây)', coachT: 'Nhận xét và kế hoạch 2 tuần', coachWait: 'Trợ lý AI đang đọc CV và kết quả…', agentwait: 'AI agent đang tra 300 tin và trả lời…', agentSteps: 'AI đã tra {n} lần',
     polishJD: '✨ AI viết lại CV cho việc này', aiTailorWait: 'AI đang viết lại CV theo tin tuyển dụng…', polishedJD: 'Đã viết lại CV cho việc này', aiScore: 'AI tự chấm: {a} → {b}. Máy chấm offline kiểm tra lại: {x} → {y}.',
     aiAdded: '⚠ Máy phát hiện AI thêm kỹ năng không có trong CV gốc: {s}. Xoá đi nếu bạn chưa có.', aiClean: '✓ Máy kiểm tra: AI không thêm kỹ năng nào ngoài CV gốc.', undo: '↩ Trả lại bản trước', askph: 'VD: Tôi nên học gì trước trong 1 tháng?', send: 'Gửi',
     tpl: 'Mẫu CV', harvard: 'Harvard', modern: 'Hiện đại', compact: 'Gọn', copy: 'Chép chữ', otherfmt: 'Định dạng khác', usecv: 'Dùng CV này để tìm việc', polish: '✨ AI viết lại câu chữ',
     edit: 'Sửa chữ trong CV', mdhelp: '<code>#</code> tên, <code>##</code> mục, <code>### Tổ chức | Thành phố</code>, dòng sau <code>Vai trò | Thời gian</code>, <code>-</code> gạch đầu dòng, <code>**đậm**</code>.',
     built: 'Đã sắp CV vào mẫu', builtD: 'Không dùng AI: máy chỉ sắp xếp đúng chữ bạn đã viết, không thêm gì.', fill: 'Còn {n} chỗ trong [ngoặc vuông] cần bạn tự điền (tên trường, ngày tháng, liên hệ…).', fillNone: 'Kiểm tra lại từng dòng rồi tải về.',
     fit: 'Mức khớp với việc này', fitNote: 'Sửa không cần AI chỉ sắp xếp lại và thêm phần Tóm tắt từ điều đã có trong CV, nên điểm khớp giữ nguyên. Muốn điểm cao hơn: học thêm kỹ năng còn thiếu rồi mới ghi vào CV.',
+    traceT: 'Các agent đã làm ({n} bước)', picksT: 'Agent Chọn việc gợi ý xem trước', issuesT: '⚠ Agent Kiểm tra phát hiện: {s}',
+    allOut: 'Đã hết lượt AI miễn phí lúc này; kết quả của máy chấm offline vẫn dùng bình thường', revOk: '✓ không thấy thông tin bịa', revBad: '⚠ có lỗi, gửi lại để sửa',
+    ag_analyst: 'Phân tích CV', ag_router: 'Điều phối', ag_matcher: 'Chọn việc', ag_coach: 'Cố vấn', ag_scout: 'Tìm việc', ag_mentor: 'Cố vấn', ag_writer: 'Viết CV', ag_reviewer: 'Kiểm tra',
     changes: 'Đã sửa gì', nochange: 'CV đã xếp đúng thứ tự, không cần đổi.', has: 'CV đã có', lacks: 'CV còn thiếu',
     polished: 'Đã viết lại câu chữ', aiNotes: 'Ghi chú của AI', checkLines: 'Đọc kỹ từng dòng: AI có thể viết sai. Mọi con số và việc làm phải đúng là của bạn.',
     stop: 'Dừng', stopped: 'Đã dừng.', aiwait: 'Đang hỏi AI…', aiErr: 'Lỗi: {e}. Thử lại sau.', copied: 'Đã chép chữ CV.', copyBlocked: 'Trình duyệt chặn chép: mở “Sửa chữ trong CV” và tự chép.',
     usedcv: 'Đã đưa CV này vào bước 1 và tìm việc.',
-    foot: 'Dữ liệu việc làm: VietJobs (TopCV, 2025). Máy học trên trình duyệt: từ điển ~60 kỹ năng Việt–Anh, trọng số TF-IDF, bộ phân loại Naive Bayes học từ 300 tin. Trợ lý AI: Gemini (bản web) hoặc Claude (bản artifact). Không cần dán số điện thoại, email, địa chỉ.',
+    foot: 'Dữ liệu việc làm: VietJobs (TopCV, 2025). Máy học trên trình duyệt: từ điển ~60 kỹ năng Việt–Anh, trọng số TF-IDF, bộ phân loại Naive Bayes học từ 300 tin. Trợ lý AI: nhóm agent chạy trên các nguồn AI miễn phí (bản web) hoặc Claude (bản artifact). Không cần dán số điện thoại, email, địa chỉ.',
   },
   en: {
     tag: 'AI career assistant', theme: 'Theme', light: 'Light', dark: 'Dark', auto: 'Auto',
@@ -330,18 +334,21 @@ const T = {
     gaps: 'How to close the gaps', post: 'Read the job post', fixFor: 'Tailor my CV to this job', weak: 'No job scores above 50 yet. Start with {f} and do the gap actions below first.',
     more: 'Show 3 more', check: 'The data is a 2025 TopCV snapshot: check the live post before applying.',
     askT: 'Ask the AI assistant', askD: 'The assistant is an AI agent: it decides when to search the 300 posts (search_jobs, get_job) before answering. Each question uses 1–3 free API calls, 10–60 seconds.',
-    coachOpt: 'Add the AI’s comments and a 2-week plan (1 API call, 10–60 seconds)', coachT: 'Comments and a 2-week plan', coachWait: 'The AI assistant is reading your CV and the results…', agentwait: 'The AI agent is searching the 300 posts and answering…', agentSteps: 'The AI searched {n} times',
+    coachOpt: 'Add the AI’s comments and a 2-week plan (agent team: 2–4 API calls, 10–60 seconds)', coachT: 'Comments and a 2-week plan', coachWait: 'The AI assistant is reading your CV and the results…', agentwait: 'The AI agent is searching the 300 posts and answering…', agentSteps: 'The AI searched {n} times',
     polishJD: '✨ AI: rewrite my CV for this job', aiTailorWait: 'The AI is rewriting your CV for the job post…', polishedJD: 'Rewrote your CV for this job', aiScore: 'AI’s own score: {a} → {b}. Offline engine re-check: {x} → {y}.',
     aiAdded: '⚠ The engine found skills the AI added that are not in your original CV: {s}. Delete them unless you have them.', aiClean: '✓ Engine check: the AI added no skill that is not in your original CV.', undo: '↩ Undo', askph: 'e.g. What should I learn first this month?', send: 'Send',
     tpl: 'CV template', harvard: 'Harvard', modern: 'Modern', compact: 'Compact', copy: 'Copy text', otherfmt: 'Other formats', usecv: 'Use this CV to find jobs', polish: '✨ AI: rewrite wording',
     edit: 'Edit the CV text', mdhelp: '<code>#</code> name, <code>##</code> section, <code>### Organization | City</code>, next line <code>Role | Dates</code>, <code>-</code> bullet, <code>**bold**</code>.',
     built: 'Your CV is in the template', builtD: 'No AI: the engine only arranges the words you wrote, it adds nothing.', fill: '{n} spots in [square brackets] are for you to fill in (university, dates, contact…).', fillNone: 'Check every line, then download.',
     fit: 'Fit with this job', fitNote: 'Tailoring without AI only reorders and adds a Summary from facts already in your CV, so the fit score stays the same. To raise it: learn a missing skill first, then add it.',
+    traceT: 'What the agents did ({n} steps)', picksT: 'The Matcher agent suggests looking at', issuesT: '⚠ The Reviewer agent found: {s}',
+    allOut: 'The free AI quota is used up for now; the offline engine results still work', revOk: '✓ nothing invented found', revBad: '⚠ problems found, sent back to fix',
+    ag_analyst: 'CV analyst', ag_router: 'Router', ag_matcher: 'Matcher', ag_coach: 'Coach', ag_scout: 'Scout', ag_mentor: 'Mentor', ag_writer: 'Writer', ag_reviewer: 'Reviewer',
     changes: 'What changed', nochange: 'Your CV is already in the best order.', has: 'Your CV has', lacks: 'Your CV lacks',
     polished: 'Rewrote the wording', aiNotes: 'AI notes', checkLines: 'Read every line: the AI can be wrong. Every number and task must really be yours.',
     stop: 'Stop', stopped: 'Stopped.', aiwait: 'Asking the AI…', aiErr: 'Error: {e}. Please try again later.', copied: 'CV text copied.', copyBlocked: 'Copy was blocked: open “Edit the CV text” and copy it yourself.',
     usedcv: 'This CV is now in step 1 and matched.',
-    foot: 'Job data: VietJobs (TopCV, 2025). In-browser machine learning: a ~60-skill Vietnamese–English lexicon, TF-IDF weights and a Naive Bayes classifier learned from the 300 posts. AI assistant: Gemini (web) or Claude (artifact). No need to paste your phone, email or address.',
+    foot: 'Job data: VietJobs (TopCV, 2025). In-browser machine learning: a ~60-skill Vietnamese–English lexicon, TF-IDF weights and a Naive Bayes classifier learned from the 300 posts. AI assistant: a team of agents on free AI sources (web) or Claude (artifact). No need to paste your phone, email or address.',
   },
 };
 let LANG = 'vi';
@@ -477,10 +484,10 @@ async function withAI(label, job) {
   stops.add(stop); busy(label);
   try { return await Promise.race([job(ctl.signal), stopped]); } finally { stops.delete(stop); busy(); }
 }
-async function post(body, signal) {
-  const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
+async function post(body, signal, url = '/api/chat') {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
   const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
-  if (!r.ok) throw Object.assign(new Error(d.error || 'Request failed'), { steps: d.steps });
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Request failed'), { steps: d.steps, trace: d.trace, allOut: d.allOut });
   return d;
 }
 // One prompt in, one JSON value out.
@@ -505,7 +512,14 @@ const callAgent = (messages) => withAI(t('agentwait'), async (signal) => {
   }
   return post({ messages, mode: 'followup' }, signal);
 });
-const errText = (e) => e?.code === 'not_granted' ? 'Claude was not allowed for this page' : (e?.message || e?.code || String(e));
+// The agent team on Vercel (api/agents.js): matcher, coach, scout, mentor, writer + a code reviewer. The Claude artifact keeps the single agent above.
+const agents = (body, label) => withAI(label, (signal) => post({ ...body, lang: LANG, field: $('field').value, city: $('city').value.trim() }, signal, '/api/agents'));
+const traceHTML = (tr = [], open = false) => tr.length ? `<details class="note"${open ? ' open' : ''}><summary>${t('traceT', { n: tr.length })}</summary><ol class="trace">${tr.map((s) => `<li><b>${esc(t('ag_' + s.agent))}</b> · ${esc(s.by)}`
+  + (s.ms ? ` · ${(s.ms / 1000).toFixed(1)}s` : '') + (s.tools?.length ? ` · <code>${esc(s.tools.join(' → '))}</code>` : '')
+  + (s.ok === true ? ` · ${t('revOk')}` : s.ok === false ? ` · ${t('revBad')}${s.note ? ': ' + esc(s.note) : ''}` : '') + '</li>').join('')}</ol></details>` : '';
+const issuesHTML = (is = []) => is.length ? `<p class="err">${esc(t('issuesT', { s: is.join('; ') }))}</p>` : '';
+const picksHTML = (ps = []) => ps.length ? `<p style="margin:0"><b>${t('picksT')}:</b></p><ul>${ps.map((p) => `<li><b>${esc(p.job_id)}</b> ${esc(E.getJob(p.job_id)?.job_title || '')} (${p.total}/100)${p.why ? ': ' + esc(p.why) : ''}</li>`).join('')}</ul>` : '';
+const errText = (e) => e?.allOut ? t('allOut') : e?.code === 'not_granted' ? 'Claude was not allowed for this page' : (e?.message || e?.code || String(e));
 
 // ---- upload ----
 async function pdfPageImage(pdf) {
@@ -563,7 +577,7 @@ let match = null, shown = 3;
 function runMatch() {
   if (needCV()) return;
   match = E.matchJobs(cvText(), { field: $('field').value, city: $('city').value });
-  shown = 3; chat = []; $('answers').innerHTML = '';
+  shown = 3; chat = []; qa = []; $('answers').innerHTML = '';
   view = renderMatch; renderMatch(); show('match');
   $('status').textContent = t('found', { n: match.jobs.filter((r) => r.total >= 60).length, N: match.jobs.length, c: '' });
   $('coach').hidden = !$('aicoach').checked || !match.jobs.length;
@@ -579,7 +593,7 @@ async function coach(m) {
   const vi = LANG === 'vi';
   $('coach').innerHTML = `<p class="subh"><span class="ai">AI</span> ${t('coachT')}</p><p class="loading">${t('coachWait')}</p>`;
   try {
-    const d = await askJSON(`You are CV Fit's AI career coach for Vietnamese business students. An offline engine has already scored this CV against 300 real job posts; its results are below. Do not repeat the scores.
+    const d = !inClaude() ? await agents({ goal: 'match', cv: cvText() }, t('coachWait')) : await askJSON(`You are CV Fit's AI career coach for Vietnamese business students. An offline engine has already scored this CV against 300 real job posts; its results are below. Do not repeat the scores.
 Write in ${vi ? 'Vietnamese' : 'English'}, Markdown, under 170 words, starting directly with:
 **${vi ? 'Điểm mạnh' : 'Your strength'}:** 1-2 sentences on the strongest selling point for these jobs, citing the CV.
 **${vi ? 'Khoảng trống lớn nhất' : 'Biggest gap'}:** 1 sentence, the missing skill that appears in most top jobs.
@@ -591,10 +605,11 @@ ${context(m)}
 
 Reply with only JSON: {"answer": "<Markdown>"}`, null, t('coachWait'));
     if (m !== match) return;
-    $('coach').innerHTML = `<p class="subh"><span class="ai">AI</span> ${t('coachT')}</p><div class="model">${md(String(d?.answer || ''))}</div>`;
+    const body = d?.advice != null ? picksHTML(d.picks) + md(String(d.advice)) + issuesHTML(d.issues) + traceHTML(d.trace, true) : md(String(d?.answer || ''));
+    $('coach').innerHTML = `<p class="subh"><span class="ai">AI</span> ${t('coachT')}</p><div class="model">${body}</div>`;
   } catch (e) {
     if (m !== match) return;
-    $('coach').innerHTML = `<p class="subh"><span class="ai">AI</span> ${t('coachT')}</p><p class="err">${esc(e.stop ? t('stopped') : t('aiErr', { e: errText(e) }))}</p>`;
+    $('coach').innerHTML = `<p class="subh"><span class="ai">AI</span> ${t('coachT')}</p><p class="err">${esc(e.stop ? t('stopped') : t('aiErr', { e: errText(e) }))}</p>${traceHTML(e.trace)}`;
   }
   enter($('coach').children);
 }
@@ -643,7 +658,7 @@ $('jobs').onclick = (e) => {
 };
 
 // ---- follow-up questions: the AI agent, which can search the 300 posts itself (search_jobs, get_job) ----
-let chat = [];
+let chat = [], qa = []; // chat: the Claude artifact's agent; qa: questions and answers for the agent team
 const steps = (s = []) => s.length ? `<details class="note"><summary>${t('agentSteps', { n: s.length })}</summary><ul>${s.map((x) => `<li><code>${esc(x.tool)}(${esc(JSON.stringify(x.args))})</code> → ${esc(x.result)}</li>`).join('')}</ul></details>` : '';
 $('followup').onsubmit = async (e) => {
   e.preventDefault();
@@ -655,12 +670,18 @@ $('followup').onsubmit = async (e) => {
   box.innerHTML = `<p class="q">${esc(q)}</p>`;
   $('answers').append(box);
   try {
+    if (!inClaude()) {
+      const d = await agents({ goal: 'ask', cv: cvText(), question: q, history: qa.slice(-6) }, t('agentwait'));
+      qa.push({ role: 'user', text: q }, { role: 'model', text: d.answer });
+      box.insertAdjacentHTML('beforeend', traceHTML(d.trace) + md(String(d.answer || '')) + issuesHTML(d.issues));
+      return enter(box.children);
+    }
     const d = await callAgent([chat[0], ...chat.slice(1).slice(-6)]); // the first message carries the CV and results
     chat.push({ role: 'model', text: d.text });
     box.insertAdjacentHTML('beforeend', steps(d.steps) + md(String(d.text || '')));
   } catch (err) {
     chat.pop();
-    box.insertAdjacentHTML('beforeend', steps(err.steps) + `<p class="err">${esc(err.stop ? t('stopped') : t('aiErr', { e: errText(err) }))}</p>`);
+    box.insertAdjacentHTML('beforeend', steps(err.steps) + traceHTML(err.trace) + `<p class="err">${esc(err.stop ? t('stopped') : t('aiErr', { e: errText(err) }))}</p>`);
   }
   enter(box.children);
 };
@@ -752,7 +773,9 @@ $('polish').onclick = async () => {
   try {
     const lang = { keep: 'keep', en: 'English', vi: 'Vietnamese' }[$('lang').value];
     const src = cvText() ? `${before}\n\nORIGINAL TEXT:\n${cvText()}` : before;
-    const d = await askJSON(jd ? CV.tailorPrompt(src, jd, '', lang) : CV.buildPrompt(src, lang), null, t(jd ? 'aiTailorWait' : 'aiwait'));
+    let d, team = ''; // tailoring on Vercel: Writer agent + Reviewer (code), which sends invented facts back once
+    if (jd && !inClaude()) { const s = await agents({ goal: 'tailor', cv: src, raw: cvText(), jd, cvLang: lang }, t('aiTailorWait')); d = s.result; team = issuesHTML(s.issues) + traceHTML(s.trace); }
+    else d = await askJSON(jd ? CV.tailorPrompt(src, jd, '', lang) : CV.buildPrompt(src, lang), null, t(jd ? 'aiTailorWait' : 'aiwait'));
     if (!d?.cv) throw new Error('no CV in the answer');
     undo = before; setMD(d.cv); view = null;
     // Guardrail: skills in the AI's CV that neither the CV nor the student's text had = possible invention
@@ -762,6 +785,7 @@ $('polish').onclick = async () => {
       const p = E.jdProfile(jd), s0 = E.score(E.analyzeCV(before), p).total, s1 = E.score(E.analyzeCV(d.cv), p).total;
       lines.push(`<p>${t('aiScore', { a: +d.fit_before || '?', b: +d.fit_after || '?', x: s0, y: s1 })}</p>`);
     }
+    if (team) lines.push(team);
     lines.push(added.length ? `<p class="err">${t('aiAdded', { s: esc(list(added.map(L))) })}</p>` : `<p>${t('aiClean')}</p>`);
     const items = (head, arr) => Array.isArray(arr) && arr.length ? `<p style="margin:10px 0 0"><b>${head}:</b></p><ul>${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
     lines.push(items(t('changes'), d.changes || d.notes), items(t('gaps'), d.gaps), `<p class="note">${t('checkLines')}</p>`, `<button class="chip" id="undo">${t('undo')}</button>`);

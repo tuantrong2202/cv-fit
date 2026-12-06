@@ -38,6 +38,8 @@ Trước khi bắt đầu việc mới: `git switch main && git pull` để lấ
 | `cv.js` | Mẫu CV Harvard, xuất PDF / Word / HTML | |
 | `api/_tools.js` | Prompt và công cụ cho AI (Gemini) | Giữ nguyên luật "không bịa thông tin" |
 | `api/chat.js`, `api/fetch.js` | Máy chủ gọi Gemini, đọc link tin tuyển dụng | |
+| `api/agents.js`, `api/_agents.js` | Nhóm agent: Chọn việc, Cố vấn, Tìm việc, Viết CV, Kiểm tra (code) | Agent mới thì thêm vào `AGENTS` và thêm test vào `check.mjs` |
+| `api/_llm.js` | Gọi lần lượt các nguồn AI miễn phí, nguồn nào hết lượt thì bỏ qua | Mỗi hãng một tài khoản, không xoay vòng nhiều key |
 | `jobs.js` | 300 tin tuyển dụng TopCV 2025 (bộ VietJobs) | **Không sửa tay** |
 | `check.mjs` | Bộ kiểm tra tự động | Thêm tính năng thì thêm 1 dòng `assert` |
 
