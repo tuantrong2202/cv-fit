@@ -32,7 +32,7 @@
   :root[data-theme=dark] { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.6 Inter, system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); accent-color: var(--ink); }
-  .wrap { max-width: 880px; margin: auto; padding: 0 20px; }
+  .wrap { max-width: 1320px; margin: auto; padding: 0 20px; }
   header { padding-top: 22px; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .brand { font: 700 26px/1.1 var(--display); letter-spacing: -0.02em; margin: 0; }
@@ -41,12 +41,25 @@
   .seg button { padding: 6px 12px; border-radius: 999px; font-size: 13px; color: var(--muted); }
   .seg button[aria-pressed=true] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px #0002; }
   .bar .seg:first-of-type { margin-left: auto; }
-  .hero h1 { font: 700 clamp(26px, 5vw, 38px)/1.12 var(--display); letter-spacing: -0.02em; margin: 26px 0 8px; max-width: 22ch; }
+  .hero h1 { font: 700 clamp(24px, 4vw, 34px)/1.12 var(--display); letter-spacing: -0.02em; margin: 18px 0 6px; }
   .hero p { margin: 0; color: var(--muted); max-width: 62ch; }
   .strip { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; padding: 0; margin: 16px 0 0; font: 500 14px var(--display); }
   .strip li { display: flex; align-items: center; gap: 8px; }
   .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 700 13px var(--display); flex: none; }
-  main { display: grid; gap: 16px; padding-top: 22px; padding-bottom: 60px; }
+  main { display: grid; gap: 16px; padding-top: 18px; padding-bottom: 60px; align-items: start; }
+  .col { display: grid; gap: 16px; min-width: 0; }
+  @media (min-width: 1000px) {
+    main { grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); gap: 20px; }
+    .col-in { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
+    .col-in .goals { grid-template-columns: 1fr; }
+    .col-in .goal { padding: 10px 12px; }
+    .col-in textarea#cv { min-block-size: 6lh; max-block-size: 34vh; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: end; }
+    .hero .note { grid-column: 1 / -1; }
+  }
+  @media (max-width: 999px) { #s3:has(#empty:not([hidden])) { display: none; } }
+  .empty { text-align: center; color: var(--muted); padding: 56px 24px; border: 1.5px dashed var(--line); border-radius: 16px; }
+  .empty b { display: block; font: 700 20px var(--display); color: var(--ink); margin-bottom: 6px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; min-width: 0; }
   .step > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 700 20px/1.2 var(--display); letter-spacing: -0.01em; }
   label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 13px; }
@@ -116,7 +129,7 @@
   #md { font: 13px/1.5 ui-monospace, Consolas, monospace; min-block-size: 14lh; max-block-size: 60vh; }
   .paper { background: light-dark(#e6e6e0, #24272b); border-radius: 12px; padding: 14px; overflow: auto; max-height: 85vh; margin-top: 12px; }
   .paper .cv { box-shadow: 0 1px 6px #0003; }
-  .busy { position: sticky; bottom: 14px; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px #0003; }
+  .busy { position: fixed; z-index: 5; bottom: 16px; right: 16px; max-width: min(460px, calc(100vw - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 6px 24px #0003; }
   .busy[hidden] { display: none; } .busy span:first-child { flex: 1; }
   .loading { background: linear-gradient(90deg, var(--muted) 0 40%, var(--ink) 50%, var(--muted) 60% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.6s linear infinite; }
   @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -145,6 +158,7 @@
 </header>
 
 <main class="wrap">
+ <div class="col col-in">
   <section class="card step" id="s1" aria-labelledby="h-s1" data-enter>
     <h2 id="h-s1"><span class="num">1</span><span data-i18n="s1"></span></h2>
     <label class="upload" id="drop"><input type="file" id="file" class="sr" accept=".pdf,.docx,.txt,.md,.html,.png,.jpg,.jpeg,.webp"><span data-i18n="upload"></span></label>
@@ -188,9 +202,12 @@
     </div>
     <p id="s2msg" class="note msg" role="status"></p>
   </section>
+ </div>
 
-  <section class="step" id="s3" aria-labelledby="h-s3" hidden>
+ <div class="col col-out">
+  <section class="step" id="s3" aria-labelledby="h-s3">
     <h2 id="h-s3"><span class="num">3</span><span data-i18n="s3"></span></h2>
+    <p class="empty" id="empty"><b data-i18n="emptyT"></b><span data-i18n="emptyD"></span></p>
     <div id="r-match" hidden>
       <div class="card" id="profile"></div>
       <div class="card" id="coach" style="margin-top:12px" aria-live="polite" hidden></div>
@@ -221,6 +238,7 @@
     </div>
   </section>
 
+ </div>
   <div class="busy" id="busy" role="status" hidden><span class="loading" id="btext"></span><span id="btime" aria-hidden="true"></span><button class="chip" id="bstop" data-i18n="stop"></button></div>
   <p id="status" class="sr" role="status"></p>
 </main>
@@ -254,7 +272,7 @@ const T = {
     needcv: 'Chưa có CV: tải lên hoặc dán vào bước 1 trước.', needjd: 'Chưa có tin tuyển dụng: dán vào ô trên, đọc link hoặc nhập mã việc.',
     readok: 'Đã đọc {n} ký tự. Kiểm tra lại bên dưới.', nolinkClaude: 'Trong Claude không mở được link. Mở trang đó, chọn hết (Ctrl+A), chép rồi dán vào ô dưới. Mã việc như J134 thì vẫn dùng được.', badlink: 'Link phải bắt đầu bằng https://',
     blocked: 'Trang này chặn đọc tự động: mở tin, chép phần mô tả công việc rồi dán vào ô dưới.', walled: 'Trang này cần đăng nhập hoặc ẩn nội dung: mở tin, chép rồi dán vào ô dưới.', nojob: 'Không có việc mã {id}.',
-    s3: 'Kết quả',
+    s3: 'Kết quả', emptyT: 'Kết quả sẽ hiện ở đây', emptyD: 'Đưa CV vào bên trái, chọn việc cần làm rồi bấm nút. Thử nhanh: bấm CV mẫu “Kế toán” rồi “Tìm việc phù hợp”.',
     prof: 'CV của bạn cho thấy', profFields: '<b>Gần nhất với ngành:</b> {f}', profSkills: 'Kỹ năng chuyên môn', profSoft: 'Kỹ năng mềm', profLang: '<b>Ngoại ngữ:</b> {l}', profExp: '<b>Kinh nghiệm, dự án:</b> {n} mục{m}', profM: ', khoảng {m} tháng', nolang: 'chưa thấy', nothing: 'chưa thấy kỹ năng nào trong danh sách',
     profFix: 'Sai chỗ nào thì sửa CV ở bước 1 rồi bấm lại.', found: 'Đã chấm {N} tin{c}, {n} tin đạt từ 60 điểm. 3 việc hợp nhất:', inCity: ' tại {c}', nofound: 'Không có tin nào khớp bộ lọc. Bỏ bớt thành phố hoặc ngành rồi thử lại.',
     pSkills: 'Kỹ năng', pField: 'Ngành', pExp: 'Kinh nghiệm', pLang: 'Ngoại ngữ',
@@ -294,7 +312,7 @@ const T = {
     needcv: 'No CV yet: upload or paste it in step 1 first.', needjd: 'No job post yet: paste it above, read a link or enter a job ID.',
     readok: 'Read {n} characters. Check them below.', nolinkClaude: 'Links cannot be opened inside Claude. Open the page, select all (Ctrl+A), copy and paste it below. Job IDs like J134 still work.', badlink: 'A link starts with https://',
     blocked: 'This site blocks automatic reading: open the post, copy the job description and paste it below.', walled: 'This site needs a login or hides its text: open it, copy and paste below.', nojob: 'No job with ID {id}.',
-    s3: 'Result',
+    s3: 'Result', emptyT: 'Your result will appear here', emptyD: 'Add your CV on the left, pick what to do, then press the button. Quick try: click the “Accounting” sample, then “Find my matches”.',
     prof: 'What your CV shows', profFields: '<b>Closest fields:</b> {f}', profSkills: 'Skills', profSoft: 'Soft skills', profLang: '<b>Languages:</b> {l}', profExp: '<b>Experience and projects:</b> {n} entries{m}', profM: ', about {m} months', nolang: 'none found', nothing: 'no skills from the list found yet',
     profFix: 'If anything is wrong, fix your CV in step 1 and run it again.', found: 'Scored {N} posts{c}; {n} reach 60 or more. Your 3 best fits:', inCity: ' in {c}', nofound: 'No post matches the filters. Remove the city or field and try again.',
     pSkills: 'Skills', pField: 'Field', pExp: 'Experience', pLang: 'Language',
@@ -516,9 +534,11 @@ const needCV = () => { if (cvText()) return false; say('s2msg', t('needcv'), tru
 // ================= step 3: results =================
 let view = null; // re-renders the current result when the language changes
 function show(which) {
-  $('s3').hidden = false;
+  $('empty').hidden = true;
   $('r-match').hidden = which !== 'match'; $('r-cv').hidden = which !== 'cv';
-  $('s3').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+  // wide screen: inputs stay on the left, so only bring the results column to its top; narrow: scroll down to the results
+  if (matchMedia('(min-width: 1000px)').matches) { if ($('s3').getBoundingClientRect().top < 0) $('s3').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' }); }
+  else $('s3').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
 }
 const L = (id) => E.label(id, LANG);
 const chips = (ids, cls) => ids.length ? `<ul class="kw">${ids.map((id) => `<li class="${cls}">${esc(L(id))}</li>`).join('')}</ul>` : '';
