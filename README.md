@@ -14,11 +14,13 @@ Hybrid AI: the core runs **without AI**, in the browser; an LLM is used only for
 - `jobs.js`: 300 entry-level business jobs from the [VietJobs dataset](https://huggingface.co/datasets/dinhieufam/VietJobs) (TopCV 2025, MIT license).
 - `train.mjs`: measures the engine (`node train.mjs`): field classifier 78% accuracy in 5-fold cross-validation, skill lexicon covers 73% of the posts' skill lists.
 - `check.mjs`: offline self-check (`node check.mjs`), no API key needed.
-- `api/chat.js` also keeps the original Gemini agent loop (tools `search_jobs`, `get_job`), not used by the page now.
+- `api/chat.js` also keeps the original Gemini agent loop (tools `search_jobs`, `get_job`): the page uses it for follow-up questions (`mode: "followup"`).
 
 ## Deploy on Vercel
 1. Import this repo at https://vercel.com/new (Framework preset: Other, no build command).
 2. Optional, for the AI extras: add `GEMINI_API_KEY` (free key from https://aistudio.google.com/apikey) and `GEMINI_MODEL`.
 3. Deploy.
+
+Working on this with others: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The page does not store CVs on a server. Job data is a 2025 snapshot.
