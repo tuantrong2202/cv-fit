@@ -1,6 +1,6 @@
 // CV Fit agent: Gemini + 2 tools (search_jobs, get_job) over 300 real job posts.
 // Vercel serverless function. Needs env GEMINI_API_KEY; optional GEMINI_MODEL.
-import { SYSTEM, TOOLS, runTool, stepOf, searchJobs, getJob } from './_tools.js';
+import { SYSTEM, FOLLOWUP, TOOLS, runTool, stepOf, searchJobs, getJob } from './_tools.js';
 
 export { searchJobs, getJob };
 
@@ -43,12 +43,13 @@ export default async function handler(req, res) {
     parts: [{ text: String(m.text || '').slice(0, 8000) }],
   }));
   const steps = [];
+  const system = req.body.mode === 'followup' ? FOLLOWUP : SYSTEM; // followup: the page's chat, after the offline engine scored the CV
 
   for (let i = 0; i < 6; i++) {
     const r = await gemini(url, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, tools: [{ functionDeclarations: TOOLS }],
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, tools: [{ functionDeclarations: TOOLS }],
         generationConfig: { thinkingConfig } }),
     });
     const data = await r.json().catch(() => ({}));

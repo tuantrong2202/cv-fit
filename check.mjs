@@ -21,6 +21,7 @@ await handler({ method: 'POST', body: { messages: [{ role: 'user', text: 'Match 
 assert.equal(out.text, '## Your profile\nok');
 assert.equal(out.steps[0].tool, 'search_jobs');
 assert.equal(sent[1].contents[1].parts[0].thoughtSignature, 'sig1', 'signature sent back');
+assert(sent[0].systemInstruction.parts[0].text.includes('You are CV Fit, an AI career agent'), 'default system prompt');
 assert(sent[1].contents[2].parts[0].functionResponse.response.result.jobs.length > 0);
 console.log('ok', fin.total_matched, 'finance jobs in Hanoi matched;', fin.jobs.slice(0, 3).map((j) => j.job_id + ' ' + j.job_title).join(' | '));
 
@@ -31,6 +32,11 @@ globalThis.fetch = async () => seq.shift();
 await handler({ method: 'POST', body: { messages: [{ role: 'user', text: 'Hi' }] } }, res);
 assert.equal(out.text, 'hello', 'retried after 503');
 console.log('ok retry');
+replies.push({ candidates: [{ content: { role: 'model', parts: [{ text: 'ok' }] } }] });
+globalThis.fetch = async (_u, o) => { sent.push(JSON.parse(o.body)); return { ok: true, json: async () => replies.shift() }; };
+await handler({ method: 'POST', body: { mode: 'followup', messages: [{ role: 'user', text: 'CV... QUESTION: jobs in Da Nang?' }] } }, res);
+assert(sent.at(-1).systemInstruction.parts[0].text.includes("CV Fit's AI assistant") && sent.at(-1).tools, 'followup mode: agent prompt + tools');
+console.log('ok followup agent');
 
 // ---- CV Studio ----
 const { parseCV, cvText, docxXML, cvHTML, buildPrompt } = await import('./cv.js');
