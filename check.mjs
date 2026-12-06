@@ -114,3 +114,62 @@ assert(tl.md.startsWith('# Your Name') && /## Summary\nAccounting & Auditing stu
 assert(tl.md.indexOf('## Skills') < tl.md.indexOf('## Experience'), 'skills moved up');
 for (const w of ['40 members', 'IELTS 6.5', 'Treasurer']) assert(tl.md.includes(w), 'tailoring keeps the facts: ' + w);
 console.log('ok engine', acc.jobs[0].total, acc.jobs[0].job.job_id, '| weak', weak.jobs[0].total, '| J134 fit', tl.total);
+
+// ---- free AI sources in order (api/_llm.js) ----
+const { makeChat, providersFromEnv, resetCooldown } = await import('./api/_llm.js');
+const P = [{ name: 'a', url: 'https://a.test/v1', key: 'k', model: 'ma' }, { name: 'b', url: 'https://b.test/v1', key: 'k', model: 'mb' }];
+const okMsg = (content, tool_calls) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { role: 'assistant', content, tool_calls } }] }) });
+const fail = (status) => ({ ok: false, status, headers: new Headers({ 'retry-after': '120' }), json: async () => ({ error: { message: 'nope' } }) });
+let hits = [];
+globalThis.fetch = async (u) => { hits.push(new URL(u).host); return u.startsWith('https://a.') ? fail(429) : okMsg('from b'); };
+const ch = makeChat(P);
+let got = await ch({ messages: [] });
+assert.equal(got.provider, 'b', '429 -> next source');
+await ch({ messages: [] });
+assert.deepEqual(hits, ['a.test', 'b.test', 'b.test'], 'a source out of quota is skipped while it cools down');
+resetCooldown(); hits = [];
+globalThis.fetch = async (u) => { hits.push(new URL(u).host); if (u.startsWith('https://a.')) throw Object.assign(new Error('t'), { name: 'TimeoutError' }); return okMsg('b'); };
+assert.equal((await ch({ messages: [] })).provider, 'b', 'timeout -> next source');
+globalThis.fetch = async (u) => (u.startsWith('https://a.') ? okMsg('  ') : fail(400));
+await assert.rejects(ch({ messages: [] }), (e) => e.allOut && /a: empty answer; b: 400/.test(e.message), 'empty answer and 400 skipped; all out');
+resetCooldown();
+assert.deepEqual(providersFromEnv({ GROQ_API_KEY: 'x', OPENROUTER_API_KEY: 'y', LLM_BASE_URL: 'http://localhost:11434/v1', LLM_MODEL: 'qwen3:8b' }).map((p) => p.name), ['custom', 'openrouter'], 'order; groq needs a model');
+console.log('ok free sources');
+
+// ---- agent team (api/_agents.js) with a scripted model ----
+const A = await import('./api/_agents.js');
+const call = (name, args, id = 'c1') => [{ id, type: 'function', function: { name, arguments: JSON.stringify(args) } }];
+const scripted = (replies, log = []) => async (req) => { log.push(req); const r = replies.shift(); return { message: { role: 'assistant', ...r }, provider: 'fake', model: 'm' }; };
+let log = [];
+let st = await A.orchestrate({ goal: 'match', cv: ACC, lang: 'en' }, { chat: scripted([
+  { tool_calls: call('score_job', { job_id: 'J134' }) },
+  { content: '```json\n{"picks":[{"job_id":"J134","why":"Treasurer keeps the book"},{"job_id":"J999","why":"x"}]}\n```' },
+  { content: '**Your strength:** bookkeeping. **Apply first to:** J134, then J777.' },
+], log) });
+assert.deepEqual(st.trace.map((s) => s.agent), ['analyst', 'matcher', 'coach', 'reviewer']);
+assert.deepEqual(st.picks.map((p) => p.job_id), ['J134'], 'invented job dropped from picks');
+assert(st.trace[1].tools[0].startsWith('score_job') && JSON.parse(log[1].messages.at(-1).content).score.startsWith('J134'), 'matcher used a tool');
+assert.equal(log[2].tools.length, 0, 'coach has no tools');
+assert(st.issues[0].includes('J777') && st.trace.at(-1).ok === false, 'reviewer flags an invented job id');
+st = await A.orchestrate({ goal: 'ask', cv: ACC, lang: 'vi', question: 'Có việc kế toán ở Đà Nẵng không?' }, { chat: scripted([
+  { tool_calls: call('match_jobs', { city: 'Đà Nẵng', field: 'Finance, Accounting & Banking' }) }, { content: 'Có J134.' }], log = []) });
+assert.equal(st.trace[1].tools[0], '→ scout');
+assert(log[0].tools.some((x) => x.function.name === 'match_jobs') && st.answer === 'Có J134.' && !st.issues.length);
+st = await A.orchestrate({ goal: 'ask', cv: ACC, lang: 'en', question: 'What should I learn first?' }, { chat: scripted([{ content: '<think>hmm</think>Learn Power BI.' }]) });
+assert(st.trace[1].tools[0] === '→ mentor' && st.answer === 'Learn Power BI.', 'mentor; reasoning tags removed');
+st = await A.orchestrate({ goal: 'tailor', cv: md, raw: ACC, jd: 'Kế toán viên thực tập', lang: 'en' }, { chat: scripted([
+  { content: '{"cv":"# Your Name\\n## Skills\\n- Excel, Power BI, SAP\\n- Grew sales 95%","changes":[]}' },
+  { content: '{"cv":"# Your Name\\n## Skills\\n- Excel, MISA","changes":["moved skills up"]}' }], log = []) });
+assert.deepEqual(st.trace.map((s) => s.agent), ['writer', 'reviewer', 'writer', 'reviewer']);
+assert(st.trace[1].note.includes('Data analysis') && st.trace[1].note.includes('95') && log[1].messages[1].content.includes('REVIEWER'), 'reviewer sends invented facts back');
+assert(!st.issues.length && st.result.cv.includes('MISA'), 'second draft passes');
+assert(A.runTool('search_jobs', { keywords: 'kế toán' }, {}).jobs.length > 0 && A.runTool('get_job', null, {}).error, 'tools survive sloppy args');
+const { default: agentsHandler } = await import('./api/agents.js');
+for (const k of ['OPENROUTER_API_KEY', 'GEMINI_API_KEY', 'GROQ_API_KEY', 'LLM_BASE_URL']) delete process.env[k];
+await agentsHandler({ method: 'POST', body: { goal: 'ask', cv: 'x', question: 'hi' } }, fres);
+assert.equal(fres.c, 500, 'no source configured');
+process.env.OPENROUTER_API_KEY = 't';
+globalThis.fetch = async () => fail(429);
+await agentsHandler({ method: 'POST', body: { goal: 'ask', cv: ACC, question: 'hi' } }, fres);
+assert(fres.c === 503 && fo.allOut && fo.trace.some((s) => s.agent === 'router'), 'all sources out: 503 with the steps so far');
+console.log('ok agent team');

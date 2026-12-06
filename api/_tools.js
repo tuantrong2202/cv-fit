@@ -89,7 +89,7 @@ const INDEX = JOBS.map((j) => ({
 }));
 
 export function searchJobs({ keywords = [], field, city, limit = 10 } = {}) {
-  const kws = [...new Set(keywords.map(norm).filter(Boolean))];
+  const kws = [...new Set([].concat(keywords ?? []).map(norm).filter(Boolean))]; // small models sometimes send one string
   const cities = city ? (CITY_ALIAS[norm(city)] || [norm(city)]) : null;
   const hits = INDEX
     .filter((x) => !field || x.job.field === field)
