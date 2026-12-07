@@ -8,7 +8,7 @@ export function providersFromEnv(env = process.env) {
     // Any OpenAI-compatible server you run yourself, e.g. Ollama on your laptop: LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen3:8b
     { name: 'custom', url: env.LLM_BASE_URL, key: env.LLM_API_KEY || 'none', model: env.LLM_MODEL },
     { name: 'openrouter', url: 'https://openrouter.ai/api/v1', key: env.OPENROUTER_API_KEY, model: env.OPENROUTER_MODEL || 'google/gemma-4-31b-it:free' },
-    { name: 'gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai', key: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || 'gemini-3.8-flash',
+    { name: 'gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai', key: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || 'gemini-3.5-flash',
       extra: { reasoning_effort: env.GEMINI_THINKING || 'low' } }, // long thinking made agent steps time out
     { name: 'groq', url: 'https://api.groq.com/openai/v1', key: env.GROQ_API_KEY, model: env.GROQ_MODEL },
   ].filter((p) => p.url && p.key && p.model);

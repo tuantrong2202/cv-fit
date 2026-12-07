@@ -4,7 +4,7 @@ import { SYSTEM, FOLLOWUP, TOOLS, runTool, stepOf, searchJobs, getJob } from './
 
 export { searchJobs, getJob };
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 // Free-tier Gemini often answers 429/503 ("high demand"): retry the same call twice with a short wait.
 async function gemini(url, opts) {
   for (let attempt = 0; ; attempt++) {
