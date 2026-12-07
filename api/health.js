@@ -50,6 +50,13 @@ export default async function handler(req, res) {
   const checks = providers.map((p) => timed(() => pingOpenAI(p)).then((r) => ({ source: p.name, model: p.model, ...r })));
   const g = providers.find((p) => p.name === 'gemini');
   if (g) {
+    // ?try=a,b: also time other Gemini models (at most 4, names checked against Google's list first), to pick a faster GEMINI_MODEL.
+    const wanted = String(req.query?.try || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4);
+    if (wanted.length) {
+      const list = await geminiModels(g.key, g.model).catch(() => ({}));
+      for (const m of wanted.filter((m) => list.flash_models?.includes(m)))
+        checks.push(timed(() => pingOpenAI({ ...g, model: m })).then((r) => ({ source: 'gemini (try)', model: m, ...r })));
+    }
     checks.push(timed(() => geminiModels(g.key, g.model)).then((r) => ({ source: 'gemini model list', model: g.model, ...r })));
     checks.push(timed(() => geminiNative(g.key, g.model)).then((r) => ({ source: 'gemini native (/api/chat)', model: g.model, ...r })));
   }
