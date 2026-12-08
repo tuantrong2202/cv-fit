@@ -23,10 +23,16 @@ export default async function handler(req, res) {
 
   // CV Studio: one prompt (+ optional CV photo) in, one JSON value out. No tools.
   if (typeof req.body?.prompt === 'string') {
+    const prompt = req.body.prompt.slice(0, 80000), img = req.body.image;
+    const hasImg = img?.data && /^image\/(png|jpeg|webp)$/.test(img.mime);
+    // Text only: the free-source chain answers fastest (OpenRouter first). A CV photo, or an answer that is not JSON, goes to Gemini.
+    if (!hasImg) {
+      const viaChain = await jsonViaChain(prompt).catch(() => undefined);
+      if (viaChain !== undefined) return res.json({ data: viaChain });
+    }
     if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'Server is missing GEMINI_API_KEY' });
-    const parts = [{ text: req.body.prompt.slice(0, 80000) }];
-    const img = req.body.image;
-    if (img?.data && /^image\/(png|jpeg|webp)$/.test(img.mime)) parts.push({ inline_data: { mime_type: img.mime, data: String(img.data) } });
+    const parts = [{ text: prompt }];
+    if (hasImg) parts.push({ inline_data: { mime_type: img.mime, data: String(img.data) } });
     let r;
     try {
       r = await gemini(url, { method: 'POST', headers, body: JSON.stringify({ contents: [{ role: 'user', parts }],
@@ -46,6 +52,22 @@ export default async function handler(req, res) {
   } catch (e) {
     res.status(e.allOut ? 503 : 502).json({ error: e.message, allOut: !!e.allOut, steps: e.steps || [] });
   }
+}
+
+// Models wrap JSON in ``` fences or add a sentence around it: try the whole text, then the outermost {...} or [...].
+export function readJSON(s) {
+  const t = String(s || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/```(?:json)?/gi, '').trim();
+  for (const [a, b] of [[0, t.length], [t.indexOf('{'), t.lastIndexOf('}') + 1], [t.indexOf('['), t.lastIndexOf(']') + 1]]) {
+    if (a < 0 || b <= a) continue;
+    try { return JSON.parse(t.slice(a, b)); } catch { /* try the next cut */ }
+  }
+  return undefined;
+}
+// One prompt -> one JSON value through the free-source chain. undefined when no source answered with JSON.
+export async function jsonViaChain(prompt, chat = makeChat(providersFromEnv())) {
+  const { message } = await chat({ messages: [{ role: 'system', content: 'Answer with one JSON value only: no markdown, no text around it.' },
+    { role: 'user', content: prompt }] });
+  return readJSON(message.content);
 }
 
 // Chat with search_jobs / get_job through the free-source chain (OpenRouter, then Gemini, ...), each call capped at 45 s.

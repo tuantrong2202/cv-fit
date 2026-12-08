@@ -78,6 +78,16 @@ await handler({ method: 'POST', body: { prompt: 'Build', image: { mime: 'image/p
 assert.deepEqual(out, { data: { cv: '# A' } });
 const last = sent.at(-1);
 assert(last.contents[0].parts[1].inline_data && last.generationConfig.responseMimeType === 'application/json' && !last.tools);
+// Text-only prompt: the free-source chain answers (fenced JSON is fine); a non-JSON answer falls back to native Gemini.
+globalThis.fetch = async (u) => ok({ content: 'Here:\n```json\n{"cv":"# B"}\n```' });
+await handler({ method: 'POST', body: { prompt: 'Build' } }, res);
+assert.deepEqual(out, { data: { cv: '# B' } }, 'text prompt via chain');
+const urls = [];
+globalThis.fetch = async (u) => { urls.push(u); return u.includes('/chat/completions') ? ok({ content: 'sorry, no JSON' })
+  : { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"cv":"# C"}' }] } }] }) }; };
+await handler({ method: 'POST', body: { prompt: 'Build' } }, res);
+assert.deepEqual(out, { data: { cv: '# C' } }, 'non-JSON answer falls back to Gemini');
+assert(urls.at(-1).includes(':generateContent'));
 console.log('ok cv studio');
 
 // ---- offline engine (no AI) ----
