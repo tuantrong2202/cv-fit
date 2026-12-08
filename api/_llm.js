@@ -77,7 +77,11 @@ export function makeChat(providers, { timeoutMs = 45000, reasoning: fallbackLeve
           break;
         }
         const raw = data.choices?.[0]?.message, msg = raw && cleanMessage(raw);
-        if (!msg || (!msg.content && !msg.tool_calls)) { tried.push(`${p.name}: empty answer`); break; }
+        if (!msg || (!msg.content && !msg.tool_calls)) { // often: the reasoning used up the answer budget
+          tried.push(`${p.name}: empty answer`);
+          if (!plain && DIALECT[p.name]) { plain = true; continue; } // ask again with the model's own defaults
+          break;
+        }
         return { message: msg, provider: p.name, model: p.model, reasoning: plain ? 'model default' : lv, tried };
       }
     }

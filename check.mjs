@@ -209,3 +209,15 @@ console.log('ok agent team');
   assert.equal(L.defaultReasoning({ LLM_REASONING: 'off' }), 'off');
   console.log('ok one reasoning level, clean answers');
 }
+{
+  const L = await import('./api/_llm.js'); L.resetCooldown();
+  const bodies = [];
+  globalThis.fetch = async (_u, o) => { const b = JSON.parse(o.body); bodies.push(b);
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: bodies.length === 1 ? '<think>long plan…</think>' : 'CV ok' } }] }) }; };
+  const r = await L.makeChat([{ name: 'openrouter', url: 'https://o/v1', key: 'k', model: 'm' }])({ messages: [{ role: 'user', content: 'x' }] });
+  assert.equal(r.message.content, 'CV ok'); assert.equal(r.reasoning, 'model default');
+  assert(bodies[0].reasoning && !bodies[1].reasoning, 'empty answer -> same source again without reasoning fields');
+  const { readJSON } = await import('./api/chat.js');
+  assert.deepEqual(readJSON('```json\n{"cv":"# A\nline 2"}\n```'), { cv: '# A\nline 2' }, 'raw line break inside a JSON string');
+  console.log('ok empty answer retried, loose JSON read');
+}

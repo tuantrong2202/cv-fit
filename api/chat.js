@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     if (!hasImg) {
       const t0 = Date.now(), viaChain = await jsonViaChain(prompt).catch((e) => ({ error: e.message }));
       if (viaChain.data !== undefined) return res.json({ data: viaChain.data, by: viaChain.by });
-      tried = `${viaChain.by || viaChain.error || 'chain'}: no JSON after ${Date.now() - t0} ms`;
+      tried = `${viaChain.by || viaChain.error || 'chain'}: no JSON after ${Date.now() - t0} ms${viaChain.sample ? `, began: ${viaChain.sample}` : ''}`;
     }
     if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'Server is missing GEMINI_API_KEY' });
     const parts = [{ text: prompt }];
@@ -57,19 +57,33 @@ export default async function handler(req, res) {
 }
 
 // Models wrap JSON in ``` fences or add a sentence around it: try the whole text, then the outermost {...} or [...].
+// Also accepts raw line breaks and tabs inside strings, which some models write.
 export function readJSON(s) {
   const t = String(s || '').replace(/```(?:json)?/gi, '').trim();
   for (const [a, b] of [[0, t.length], [t.indexOf('{'), t.lastIndexOf('}') + 1], [t.indexOf('['), t.lastIndexOf(']') + 1]]) {
     if (a < 0 || b <= a) continue;
-    try { return JSON.parse(t.slice(a, b)); } catch { /* try the next cut */ }
+    for (const cut of [t.slice(a, b), escapeControls(t.slice(a, b))]) {
+      try { return JSON.parse(cut); } catch { /* try the next one */ }
+    }
   }
   return undefined;
+}
+function escapeControls(j) { // \n, \r, \t typed raw inside a "string" -> escaped
+  let out = '', inStr = false;
+  for (let i = 0; i < j.length; i++) {
+    const c = j[i];
+    if (inStr && c === '\\') { out += c + (j[++i] ?? ''); continue; }
+    if (c === '"') inStr = !inStr;
+    out += inStr && c === '\n' ? '\\n' : inStr && c === '\r' ? '\\r' : inStr && c === '\t' ? '\\t' : c;
+  }
+  return out;
 }
 // One prompt -> one JSON value through the free-source chain: { data, by }; data is undefined when the answer was not JSON.
 export async function jsonViaChain(prompt, chat = makeChat(providersFromEnv())) {
   const { message, provider, model } = await chat({ messages: [{ role: 'system', content: 'Answer with one JSON value only: no markdown, no text around it.' },
     { role: 'user', content: prompt }], reasoning: 'off' });
-  return { data: readJSON(message.content), by: `${model} (${provider})` };
+  const data = readJSON(message.content);
+  return { data, by: `${model} (${provider})`, ...(data === undefined && { sample: message.content.slice(0, 120) }) };
 }
 
 // Chat with search_jobs / get_job through the free-source chain (OpenRouter, then Gemini, ...), each call capped at 45 s.
