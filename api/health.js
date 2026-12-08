@@ -1,7 +1,7 @@
-// GET /api/health: is each AI source alive right now? One tiny call per source, 25 s cap each, run side by side.
+// GET /api/health[?reasoning=off|low|medium|high]: is each AI source alive right now? One tiny call per source, 25 s cap each, side by side.
 // Reports status, time and the error text only; never the keys. For Gemini it also checks the model name exists
 // and calls the native endpoint that /api/chat uses.
-import { providersFromEnv } from './_llm.js';
+import { providersFromEnv, makeChat, resetCooldown, geminiThinking, defaultReasoning, LEVELS } from './_llm.js';
 
 const CAP = 25000;
 const cut = (s) => String(s ?? '').slice(0, 300);
@@ -12,15 +12,10 @@ async function timed(fn) {
   catch (e) { return { ok: false, error: e.name === 'TimeoutError' ? `timed out after ${CAP / 1000}s` : cut(e.message), ms: Date.now() - t }; }
 }
 
-async function pingOpenAI(p) {
-  const r = await fetch(`${p.url.replace(/\/$/, '')}/chat/completions`, {
-    method: 'POST', signal: AbortSignal.timeout(CAP),
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${p.key}` },
-    body: JSON.stringify({ model: p.model, messages: [{ role: 'user', content: 'Reply with just: OK' }], ...p.extra }),
-  });
-  const data = await r.json().catch(() => ({}));
-  const err = data.error?.message || (Array.isArray(data) && data[0]?.error?.message);
-  return { ok: r.ok, status: r.status, ...(err && { error: cut(err) }), reply: cut(data.choices?.[0]?.message?.content).slice(0, 40) };
+// Same path as the app (_llm.js): same reasoning fields, same clean-up. reasoning 'model default' = the source refused our fields.
+async function pingOpenAI(p, reasoning) {
+  const r = await makeChat([p], { timeoutMs: CAP })({ messages: [{ role: 'user', content: 'Reply with just: OK' }], reasoning });
+  return { ok: true, reasoning: r.reasoning, reply: r.message.content.slice(0, 40), ...(r.tried.length && { retried: r.tried.join('; ').slice(0, 300) }) };
 }
 
 const GEM = 'https://generativelanguage.googleapis.com/v1beta';
@@ -34,11 +29,11 @@ async function geminiModels(key, model) {
   return { ok: names.includes(model), status: r.status, model_exists: names.includes(model), flash_models: names.filter((n) => /flash/.test(n)) };
 }
 
-async function geminiNative(key, model) {
+async function geminiNative(key, model, lv) {
   const r = await fetch(`${GEM}/models/${model}:generateContent`, {
     method: 'POST', signal: AbortSignal.timeout(CAP), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with just: OK' }] }],
-      generationConfig: { thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
+      generationConfig: { thinkingConfig: { thinkingLevel: geminiThinking(lv) } } }),
   });
   const data = await r.json().catch(() => ({}));
   const text = (data.candidates?.[0]?.content?.parts || []).filter((x) => x.text && !x.thought).map((x) => x.text).join('');
@@ -46,8 +41,9 @@ async function geminiNative(key, model) {
 }
 
 export default async function handler(req, res) {
-  const providers = providersFromEnv();
-  const checks = providers.map((p) => timed(() => pingOpenAI(p)).then((r) => ({ source: p.name, model: p.model, ...r })));
+  const providers = providersFromEnv(), lv = LEVELS.includes(req.query?.reasoning) ? req.query.reasoning : defaultReasoning();
+  resetCooldown(); // a health check should ask every source, not skip one that failed a minute ago
+  const checks = providers.map((p) => timed(() => pingOpenAI(p, lv)).then((r) => ({ source: p.name, model: p.model, ...r })));
   const g = providers.find((p) => p.name === 'gemini');
   if (g) {
     // ?try=a,b: also time other Gemini models (at most 4, names checked against Google's list first), to pick a faster GEMINI_MODEL.
@@ -55,11 +51,11 @@ export default async function handler(req, res) {
     if (wanted.length) {
       const list = await geminiModels(g.key, g.model).catch(() => ({}));
       for (const m of wanted.filter((m) => list.flash_models?.includes(m)))
-        checks.push(timed(() => pingOpenAI({ ...g, model: m })).then((r) => ({ source: 'gemini (try)', model: m, ...r })));
+        checks.push(timed(() => pingOpenAI({ ...g, model: m }, lv)).then((r) => ({ source: 'gemini (try)', model: m, ...r })));
     }
     checks.push(timed(() => geminiModels(g.key, g.model)).then((r) => ({ source: 'gemini model list', model: g.model, ...r })));
-    checks.push(timed(() => geminiNative(g.key, g.model)).then((r) => ({ source: 'gemini native (/api/chat)', model: g.model, ...r })));
+    checks.push(timed(() => geminiNative(g.key, g.model, lv)).then((r) => ({ source: 'gemini native (/api/chat)', model: g.model, ...r })));
   }
   res.setHeader('cache-control', 'no-store');
-  res.json({ checked_at: new Date().toISOString(), results: await Promise.all(checks) });
+  res.json({ checked_at: new Date().toISOString(), reasoning: lv, results: await Promise.all(checks) });
 }

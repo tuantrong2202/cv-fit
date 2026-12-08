@@ -1,7 +1,7 @@
 // CV Fit agent: 2 tools (search_jobs, get_job) over 300 real job posts, run by the free-source chain in _llm.js.
 // CV Studio (one prompt + optional CV photo -> JSON) stays on Gemini: needs GEMINI_API_KEY; optional GEMINI_MODEL.
 import { SYSTEM, FOLLOWUP, TOOLS, runTool, stepOf, searchJobs, getJob } from './_tools.js';
-import { providersFromEnv, makeChat } from './_llm.js';
+import { providersFromEnv, makeChat, geminiThinking, cleanText } from './_llm.js';
 
 export { searchJobs, getJob };
 
@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
   const headers = { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY };
-  const thinkingConfig = { thinkingLevel: process.env.GEMINI_THINKING || 'low' };
+  const thinkingConfig = { thinkingLevel: geminiThinking('off') }; // CV Studio: short JSON jobs, no long thinking (same level as the chain below)
 
   // CV Studio: one prompt (+ optional CV photo) in, one JSON value out. No tools.
   if (typeof req.body?.prompt === 'string') {
@@ -42,7 +42,7 @@ export default async function handler(req, res) {
     } catch (e) { return res.status(504).json({ error: e.name === 'TimeoutError' ? 'Gemini took too long, please try again' : e.message }); }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) return res.status(502).json({ error: data.error?.message || `Gemini HTTP ${r.status}` });
-    const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join('');
+    const text = cleanText((data.candidates?.[0]?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join(''));
     try { return res.json({ data: JSON.parse(text), by: `${MODEL} (gemini native)`, ...(tried && { tried: tried.slice(0, 300) }) }); } catch { return res.status(502).json({ error: 'The model did not return valid JSON, please try again' }); }
   }
 
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
 
 // Models wrap JSON in ``` fences or add a sentence around it: try the whole text, then the outermost {...} or [...].
 export function readJSON(s) {
-  const t = String(s || '').replace(/<think>[\s\S]*?<\/think>/g, '').replace(/```(?:json)?/gi, '').trim();
+  const t = String(s || '').replace(/```(?:json)?/gi, '').trim();
   for (const [a, b] of [[0, t.length], [t.indexOf('{'), t.lastIndexOf('}') + 1], [t.indexOf('['), t.lastIndexOf(']') + 1]]) {
     if (a < 0 || b <= a) continue;
     try { return JSON.parse(t.slice(a, b)); } catch { /* try the next cut */ }
@@ -68,7 +68,7 @@ export function readJSON(s) {
 // One prompt -> one JSON value through the free-source chain: { data, by }; data is undefined when the answer was not JSON.
 export async function jsonViaChain(prompt, chat = makeChat(providersFromEnv())) {
   const { message, provider, model } = await chat({ messages: [{ role: 'system', content: 'Answer with one JSON value only: no markdown, no text around it.' },
-    { role: 'user', content: prompt }] });
+    { role: 'user', content: prompt }], reasoning: 'off' });
   return { data: readJSON(message.content), by: `${model} (${provider})` };
 }
 
@@ -86,7 +86,7 @@ export async function chatWithTools(input, system, { chat = makeChat(providersFr
       const { message, provider, model } = await chat({ messages, tools: last ? [] : OPENAI_TOOLS });
       if (!by.includes(`${model} (${provider})`)) by.push(`${model} (${provider})`);
       if (last || !message.tool_calls?.length)
-        return { text: String(message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim(), steps, by: by.join(' → ') };
+        return { text: cleanText(message.content), steps, by: by.join(' → ') };
       messages.push({ role: 'assistant', content: message.content ?? null, tool_calls: message.tool_calls }); // keeps Gemini's thought signatures
       for (const tc of message.tool_calls) {
         let args = {}; try { args = JSON.parse(tc.function?.arguments || '{}'); } catch { /* broken JSON: run with no args */ }

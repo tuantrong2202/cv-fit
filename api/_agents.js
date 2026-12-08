@@ -7,6 +7,7 @@
 import * as E from '../engine.js';
 import { jobText, tailorPrompt } from '../cv.js';
 import { searchJobs } from './_tools.js';
+import { cleanText } from './_llm.js';
 
 // ---------- tools (run on the server, over the 300 posts; the CV comes from ctx, never from the model) ----------
 const fieldEnum = { type: 'string', enum: E.FIELDS };
@@ -92,7 +93,7 @@ async function runAgent(name, user, { chat, ctx, state }) {
     if (!by.includes(`${model} (${provider})`)) by.push(`${model} (${provider})`);
     if (last || !message.tool_calls?.length) {
       state.trace.push({ agent: name, by: by.join(' → '), ms: Date.now() - t0, tools: calls });
-      return String(message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim(); // some open models print their reasoning
+      return cleanText(message.content); // also done in _llm.js; again here for any chat() passed in
     }
     // keep only standard fields (plus Gemini's thought signatures inside tool_calls) so the next source accepts the history
     messages.push({ role: 'assistant', content: message.content ?? null, tool_calls: message.tool_calls });

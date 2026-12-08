@@ -185,3 +185,27 @@ globalThis.fetch = async () => fail(429);
 await agentsHandler({ method: 'POST', body: { goal: 'ask', cv: ACC, question: 'hi' } }, fres);
 assert(fres.c === 503 && fo.allOut && fo.trace.some((s) => s.agent === 'router'), 'all sources out: 503 with the steps so far');
 console.log('ok agent team');
+
+// ---- same reasoning level and same clean answers for every source ----
+{
+  const L = await import('./api/_llm.js');
+  L.resetCooldown();
+  const bodies = [];
+  const ps = [{ name: 'openrouter', url: 'https://o/v1', key: 'k', model: 'm1' }, { name: 'gemini', url: 'https://g/v1', key: 'k', model: 'm2' }];
+  let n = 0;
+  globalThis.fetch = async (u, o) => { const b = JSON.parse(o.body); bodies.push(b);
+    if (n++ === 0) return { ok: false, status: 400, headers: { get: () => null }, json: async () => ({ error: { message: 'unknown field reasoning' } }) };
+    if (u.startsWith('https://o')) return { ok: false, status: 429, headers: { get: () => null }, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '<think>plan</think>Mình sẽ採점 (chấm điểm)  CV.', reasoning: 'x' } }] }) }; };
+  const r = await L.makeChat(ps)({ messages: [{ role: 'user', content: 'hi' }], reasoning: 'off' });
+  assert.deepEqual(bodies[0].reasoning, { enabled: false }, 'openrouter: reasoning off');
+  assert.equal(bodies[0].temperature, 0.3);
+  assert(!('reasoning' in bodies[1]) && !('temperature' in bodies[1]), '400 -> same source again without our fields');
+  assert.equal(bodies[2].reasoning_effort, 'minimal', 'gemini: off = minimal');
+  assert.equal(r.message.content, 'Mình sẽ (chấm điểm) CV.', 'think tags, CJK and double spaces removed');
+  assert(!('reasoning' in r.message), 'same message shape for every model');
+  assert.equal(L.geminiThinking('high'), 'high');
+  assert.equal(L.defaultReasoning({}), 'low');
+  assert.equal(L.defaultReasoning({ LLM_REASONING: 'off' }), 'off');
+  console.log('ok one reasoning level, clean answers');
+}

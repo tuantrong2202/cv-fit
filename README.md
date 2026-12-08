@@ -34,8 +34,9 @@ The Reviewer is plain code: it rejects job IDs that are not in the 300 posts, an
 | Env vars | Source |
 |---|---|
 | `LLM_BASE_URL`, `LLM_MODEL` (optional `LLM_API_KEY`) | Any OpenAI-compatible server, e.g. Ollama on your laptop: `http://localhost:11434/v1`, `qwen3:8b` |
-| `OPENROUTER_API_KEY` (optional `OPENROUTER_MODEL`, default `google/gemma-4-31b-it:free`) | OpenRouter free models |
-| `GEMINI_API_KEY` (optional `GEMINI_MODEL`) | Gemini, through its OpenAI-compatible endpoint |
+| `OPENROUTER_API_KEY` (optional `OPENROUTER_MODEL`, default `nvidia/nemotron-3.5-super-vl:free`) | OpenRouter free models |
+| `GEMINI_API_KEY` (optional `GEMINI_MODEL`, default `gemini-3.5-flash`) | Gemini, through its OpenAI-compatible endpoint |
+| `LLM_REASONING` (optional: `off`, `low`, `medium`, `high`; default `low`) | One reasoning level for every source, sent the way each API wants it (OpenRouter `reasoning`, Gemini `reasoning_effort`, where `off` = `minimal`). CV Studio always uses `off`. A source that rejects the field is asked again without it. Every answer is cleaned the same way: no `<think>` text, no stray Chinese/Japanese/Korean characters |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq |
 
 When every source is out, the page says so and the offline results keep working. Opened as a Claude artifact, the page keeps the single agent that runs on Claude.
