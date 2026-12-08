@@ -9,33 +9,35 @@ assert.equal(getJob({ job_id: 'j001' }).job_title, 'Management Trainee');
 assert(getJob({ job_id: 'J999' }).error);
 assert.equal(searchJobs({ keywords: ['zzzz'] }).jobs.length, 0);
 
-process.env.GEMINI_API_KEY = 'test';
+process.env.GEMINI_API_KEY = 'test'; // chat mode goes through the free-source chain (_llm.js), here Gemini's OpenAI-compatible endpoint
 const sent = [];
+const ok = (message) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message }] }) });
 const replies = [
-  { candidates: [{ content: { role: 'model', parts: [{ functionCall: { name: 'search_jobs', args: { keywords: ['kế toán'] } }, thoughtSignature: 'sig1' }] } }] },
-  { candidates: [{ content: { role: 'model', parts: [{ text: '## Your profile\nok' }] } }] },
+  ok({ content: null, tool_calls: [{ id: 'c1', type: 'function', extra_content: { google: { thought_signature: 'sig1' } },
+    function: { name: 'search_jobs', arguments: '{"keywords":["kế toán"]}' } }] }),
+  ok({ content: '## Your profile\nok' }),
 ];
-globalThis.fetch = async (_u, o) => { sent.push(JSON.parse(o.body)); return { ok: true, json: async () => replies.shift() }; };
+globalThis.fetch = async (_u, o) => { sent.push(JSON.parse(o.body)); return replies.shift(); };
 let out; const res = { status() { return this; }, json(b) { out = b; } };
 await handler({ method: 'POST', body: { messages: [{ role: 'user', text: 'Match my CV: accounting' }] } }, res);
 assert.equal(out.text, '## Your profile\nok');
 assert.equal(out.steps[0].tool, 'search_jobs');
-assert.equal(sent[1].contents[1].parts[0].thoughtSignature, 'sig1', 'signature sent back');
-assert(sent[0].systemInstruction.parts[0].text.includes('You are CV Fit, an AI career agent'), 'default system prompt');
-assert(sent[1].contents[2].parts[0].functionResponse.response.result.jobs.length > 0);
+assert(out.by.includes('gemini'), 'says which source answered');
+assert.equal(sent[1].messages[2].tool_calls[0].extra_content.google.thought_signature, 'sig1', 'signature sent back');
+assert(sent[0].messages[0].content.includes('You are CV Fit, an AI career agent'), 'default system prompt');
+assert(JSON.parse(sent[1].messages[3].content).jobs.length > 0, 'tool result sent back');
 console.log('ok', fin.total_matched, 'finance jobs in Hanoi matched;', fin.jobs.slice(0, 3).map((j) => j.job_id + ' ' + j.job_title).join(' | '));
 
 // Retry on 503 then succeed.
-const seq = [{ ok: false, status: 503, json: async () => ({ error: { message: 'high demand' } }) },
-  { ok: true, status: 200, json: async () => ({ candidates: [{ content: { role: 'model', parts: [{ text: 'hello' }] } }] }) }];
+const seq = [{ ok: false, status: 503, json: async () => ({ error: { message: 'high demand' } }) }, ok({ content: 'hello' })];
 globalThis.fetch = async () => seq.shift();
 await handler({ method: 'POST', body: { messages: [{ role: 'user', text: 'Hi' }] } }, res);
 assert.equal(out.text, 'hello', 'retried after 503');
 console.log('ok retry');
-replies.push({ candidates: [{ content: { role: 'model', parts: [{ text: 'ok' }] } }] });
-globalThis.fetch = async (_u, o) => { sent.push(JSON.parse(o.body)); return { ok: true, json: async () => replies.shift() }; };
+replies.push(ok({ content: 'ok' }));
+globalThis.fetch = async (_u, o) => { sent.push(JSON.parse(o.body)); return replies.shift(); };
 await handler({ method: 'POST', body: { mode: 'followup', messages: [{ role: 'user', text: 'CV... QUESTION: jobs in Da Nang?' }] } }, res);
-assert(sent.at(-1).systemInstruction.parts[0].text.includes("CV Fit's AI assistant") && sent.at(-1).tools, 'followup mode: agent prompt + tools');
+assert(sent.at(-1).messages[0].content.includes("CV Fit's AI assistant") && sent.at(-1).tools, 'followup mode: agent prompt + tools');
 console.log('ok followup agent');
 
 // ---- CV Studio ----

@@ -15,7 +15,8 @@ Hybrid AI: the core runs **without AI**, in the browser; an LLM is used only for
 - `jobs.js`: 300 entry-level business jobs from the [VietJobs dataset](https://huggingface.co/datasets/dinhieufam/VietJobs) (TopCV 2025, MIT license).
 - `train.mjs`: measures the engine (`node train.mjs`): field classifier 78% accuracy in 5-fold cross-validation, skill lexicon covers 73% of the posts' skill lists.
 - `check.mjs`: offline self-check (`node check.mjs`), no API key needed.
-- `api/chat.js` keeps the Gemini calls for building a CV with AI and reading a CV photo; coach notes, follow-up questions and AI tailoring now go to the agent team below.
+- `api/chat.js` keeps the Gemini calls for building a CV with AI and reading a CV photo (60 s cap per call). Its chat mode (tools `search_jobs`, `get_job`) runs on the same free-source chain as the agent team: OpenRouter first, then Gemini. Coach notes, follow-up questions and AI tailoring go to the agent team below.
+- `api/health.js`: open `/api/health` to see whether each AI source answers right now (status, time, error; never the keys). `/api/health?try=gemini-3.5-flash-lite,...` also times other Gemini models.
 
 ## Agent team (`api/agents.js`)
 On the web, the AI part is a small team of agents. Each has one job, its own prompt and its own tools; the offline engine is their toolbox, so the scores are computed, not guessed.
