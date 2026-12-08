@@ -75,18 +75,18 @@ assert.equal(fres.c, 400, 'private host blocked');
 // Prompt (JSON) mode of /api/chat, with a photo
 globalThis.fetch = async (_u, o) => { sent.push(JSON.parse(o.body)); return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"cv":"# A"}' }] } }] }) }; };
 await handler({ method: 'POST', body: { prompt: 'Build', image: { mime: 'image/png', data: 'AAAA' } } }, res);
-assert.deepEqual(out, { data: { cv: '# A' } });
+assert.deepEqual(out.data, { cv: '# A' });
 const last = sent.at(-1);
 assert(last.contents[0].parts[1].inline_data && last.generationConfig.responseMimeType === 'application/json' && !last.tools);
 // Text-only prompt: the free-source chain answers (fenced JSON is fine); a non-JSON answer falls back to native Gemini.
 globalThis.fetch = async (u) => ok({ content: 'Here:\n```json\n{"cv":"# B"}\n```' });
 await handler({ method: 'POST', body: { prompt: 'Build' } }, res);
-assert.deepEqual(out, { data: { cv: '# B' } }, 'text prompt via chain');
+assert.deepEqual(out.data, { cv: '# B' }, 'text prompt via chain'); assert(out.by.includes('gemini'));
 const urls = [];
 globalThis.fetch = async (u) => { urls.push(u); return u.includes('/chat/completions') ? ok({ content: 'sorry, no JSON' })
   : { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"cv":"# C"}' }] } }] }) }; };
 await handler({ method: 'POST', body: { prompt: 'Build' } }, res);
-assert.deepEqual(out, { data: { cv: '# C' } }, 'non-JSON answer falls back to Gemini');
+assert.deepEqual(out.data, { cv: '# C' }, 'non-JSON answer falls back to Gemini'); assert(out.tried.includes('no JSON'));
 assert(urls.at(-1).includes(':generateContent'));
 console.log('ok cv studio');
 
