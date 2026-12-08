@@ -89,6 +89,7 @@
     .link:hover { text-decoration-thickness: 2px; }
   }
   .note, .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .aiwarn { border-left: 3px solid #d99a00; padding: 2px 0 2px 8px; }
   .upload { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 22px 14px; border: 1.5px dashed var(--line); border-radius: 12px; color: var(--muted); cursor: pointer; text-align: center; font-weight: 400; font-size: 14px; margin: 0; transition: border-color .2s ease, background-color .2s ease; }
   .upload b { color: var(--ink); font: 600 16px var(--display); } .upload:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
   .upload.over { border-color: var(--ink); background: var(--soft); }
@@ -271,7 +272,7 @@ const T = {
     expect: 'Mất khoảng 1 phút. Hai lớp AI: mô hình máy học chạy ngay trên trình duyệt chấm điểm tức thì, rồi trợ lý AI (LLM) nhận xét, trả lời câu hỏi bằng cách tự tra 300 tin, và viết lại CV theo từng việc. Bạn cần: CV (file hoặc chữ), và nếu muốn sửa CV thì thêm tin tuyển dụng.',
     s1: 'Đưa CV của bạn vào', upload: '<span><b>Tải CV lên</b> hoặc kéo thả vào đây<br>PDF, Word (.docx), TXT, Markdown hoặc ảnh chụp</span>', or: 'hoặc dán chữ vào ô dưới',
     cvlabel: 'Nội dung CV', cvph: 'Dán CV: ngành học, năm mấy, kỹ năng, kinh nghiệm, dự án, ngoại ngữ…', nocv: 'Chưa có CV? Thử CV mẫu:', sA: 'Kế toán', sB: 'Marketing', sC: 'CV còn yếu', blank: 'hoặc viết từ mẫu Harvard trống',
-    ready: '✓ Đã có CV ({n} chữ). Sang bước 2.', loaded: 'Đã đọc {f}. Kiểm tra nội dung rồi sang bước 2.', reading: 'Đang đọc {f}…', readingAI: 'Đang nhờ AI đọc ảnh…', cantread: 'Không đọc được {f}: {e}.',
+    ready: '✓ Đã có CV ({n} chữ). Sang bước 2.', loaded: 'Đã đọc {f}. Kiểm tra nội dung rồi sang bước 2.', loadedAI: 'AI đã đọc ảnh {f}. AI có thể đọc sai: vui lòng so lại từng dòng với ảnh rồi sang bước 2.', reading: 'Đang đọc {f}…', readingAI: 'Đang nhờ AI đọc ảnh…', cantread: 'Không đọc được {f}: {e}.',
     s2: 'Bạn muốn làm gì?',
     gMatch: 'Tìm việc thực tập hợp với tôi', gMatchD: 'Xếp hạng 300 tin thật theo mức hợp, chỉ ra kỹ năng còn thiếu và cách bù.',
     gBuild: 'Làm CV đẹp theo mẫu Harvard', gBuildD: 'Sắp CV của bạn vào mẫu chuẩn, tải về PDF hoặc Word.',
@@ -303,6 +304,7 @@ const T = {
     ag_analyst: 'Phân tích CV', ag_router: 'Điều phối', ag_matcher: 'Chọn việc', ag_coach: 'Cố vấn', ag_scout: 'Tìm việc', ag_mentor: 'Cố vấn', ag_writer: 'Viết CV', ag_reviewer: 'Kiểm tra',
     changes: 'Đã sửa gì', nochange: 'CV đã xếp đúng thứ tự, không cần đổi.', has: 'CV đã có', lacks: 'CV còn thiếu',
     polished: 'Đã viết lại câu chữ', aiNotes: 'Ghi chú của AI', checkLines: 'Đọc kỹ từng dòng: AI có thể viết sai. Mọi con số và việc làm phải đúng là của bạn.',
+    aiWarn: 'Lưu ý: AI có thể sai sót. Vui lòng kiểm tra lại thông tin (đặc biệt là mã việc, yêu cầu, mức lương) trước khi dùng hoặc nộp hồ sơ.',
     stop: 'Dừng', stopped: 'Đã dừng.', aiwait: 'Đang hỏi AI…', aiErr: 'Lỗi: {e}. Thử lại sau.', copied: 'Đã chép chữ CV.', copyBlocked: 'Trình duyệt chặn chép: mở “Sửa chữ trong CV” và tự chép.',
     usedcv: 'Đã đưa CV này vào bước 1 và tìm việc.',
     foot: 'Dữ liệu việc làm: VietJobs (TopCV, 2025). Máy học trên trình duyệt: từ điển ~60 kỹ năng Việt–Anh, trọng số TF-IDF, bộ phân loại Naive Bayes học từ 300 tin. Trợ lý AI: nhóm agent chạy trên các nguồn AI miễn phí (bản web) hoặc Claude (bản artifact). Không cần dán số điện thoại, email, địa chỉ.',
@@ -314,7 +316,7 @@ const T = {
     expect: 'Takes about a minute. Two layers of AI: a machine-learning model in your browser scores instantly, then an AI assistant (LLM) comments, answers questions by searching the 300 posts itself, and rewrites your CV for each job. You need: your CV (file or text), and a job post if you want to tailor it.',
     s1: 'Add your CV', upload: '<span><b>Upload your CV</b> or drop it here<br>PDF, Word (.docx), TXT, Markdown or a photo</span>', or: 'or paste the text below',
     cvlabel: 'CV text', cvph: 'Paste your CV: major, year, skills, experience, projects, languages…', nocv: 'No CV yet? Try a sample:', sA: 'Accounting', sB: 'Marketing', sC: 'Weak CV', blank: 'or start from a blank Harvard template',
-    ready: '✓ CV added ({n} words). Go to step 2.', loaded: 'Read {f}. Check the text, then go to step 2.', reading: 'Reading {f}…', readingAI: 'Asking the AI to read the photo…', cantread: 'Could not read {f}: {e}.',
+    ready: '✓ CV added ({n} words). Go to step 2.', loaded: 'Read {f}. Check the text, then go to step 2.', loadedAI: 'The AI read the photo {f}. It can misread: please compare each line with the photo, then go to step 2.', reading: 'Reading {f}…', readingAI: 'Asking the AI to read the photo…', cantread: 'Could not read {f}: {e}.',
     s2: 'What do you want to do?',
     gMatch: 'Find internships that fit me', gMatchD: 'Rank 300 real posts by fit, see missing skills and how to close them.',
     gBuild: 'Make a clean Harvard-style CV', gBuildD: 'Put your CV into a standard template, download PDF or Word.',
@@ -346,6 +348,7 @@ const T = {
     ag_analyst: 'CV analyst', ag_router: 'Router', ag_matcher: 'Matcher', ag_coach: 'Coach', ag_scout: 'Scout', ag_mentor: 'Mentor', ag_writer: 'Writer', ag_reviewer: 'Reviewer',
     changes: 'What changed', nochange: 'Your CV is already in the best order.', has: 'Your CV has', lacks: 'Your CV lacks',
     polished: 'Rewrote the wording', aiNotes: 'AI notes', checkLines: 'Read every line: the AI can be wrong. Every number and task must really be yours.',
+    aiWarn: 'Note: AI can make mistakes. Please check the information (especially job IDs, requirements and salary) before you use it or apply.',
     stop: 'Stop', stopped: 'Stopped.', aiwait: 'Asking the AI…', aiErr: 'Error: {e}. Please try again later.', copied: 'CV text copied.', copyBlocked: 'Copy was blocked: open “Edit the CV text” and copy it yourself.',
     usedcv: 'This CV is now in step 1 and matched.',
     foot: 'Job data: VietJobs (TopCV, 2025). In-browser machine learning: a ~60-skill Vietnamese–English lexicon, TF-IDF weights and a Naive Bayes classifier learned from the 300 posts. AI assistant: a team of agents on free AI sources (web) or Claude (artifact). No need to paste your phone, email or address.',
@@ -519,6 +522,7 @@ const traceHTML = (tr = [], open = false) => tr.length ? `<details class="note"$
   + (s.ok === true ? ` · ${t('revOk')}` : s.ok === false ? ` · ${t('revBad')}${s.note ? ': ' + esc(s.note) : ''}` : '') + '</li>').join('')}</ol></details>` : '';
 const issuesHTML = (is = []) => is.length ? `<p class="err">${esc(t('issuesT', { s: is.join('; ') }))}</p>` : '';
 const picksHTML = (ps = []) => ps.length ? `<p style="margin:0"><b>${t('picksT')}:</b></p><ul>${ps.map((p) => `<li><b>${esc(p.job_id)}</b> ${esc(E.getJob(p.job_id)?.job_title || '')} (${p.total}/100)${p.why ? ': ' + esc(p.why) : ''}</li>`).join('')}</ul>` : '';
+const aiWarn = () => `<p class="note aiwarn">⚠️ ${t('aiWarn')}</p>`; // under every AI answer
 const errText = (e) => e?.allOut ? t('allOut') : e?.code === 'not_granted' ? 'Claude was not allowed for this page' : (e?.message || e?.code || String(e));
 
 // ---- upload ----
@@ -537,7 +541,7 @@ async function upload(file) {
     if (image) { say('s1msg', t('readingAI')); text = String((await askJSON('This image is a CV. Transcribe all of its text in reading order, keeping headings and bullet points (use "- " for bullets). Reply with only JSON: {"text": "<the CV text>"}', image))?.text || ''); }
     if (!text.trim()) throw new Error('no text');
     $('cv').value = text.trim(); ready(); enter([$('cv')]);
-    say('s1msg', t('loaded', { f: file.name }));
+    say('s1msg', t(image ? 'loadedAI' : 'loaded', { f: file.name }));
   } catch (e) { say('s1msg', t('cantread', { f: file.name, e: errText(e) }), true); }
 }
 $('file').onchange = (e) => { upload(e.target.files[0]); e.target.value = ''; };
@@ -606,7 +610,7 @@ ${context(m)}
 Reply with only JSON: {"answer": "<Markdown>"}`, null, t('coachWait'));
     if (m !== match) return;
     const body = d?.advice != null ? picksHTML(d.picks) + md(String(d.advice)) + issuesHTML(d.issues) + traceHTML(d.trace, true) : md(String(d?.answer || ''));
-    $('coach').innerHTML = `<p class="subh"><span class="ai">AI</span> ${t('coachT')}</p><div class="model">${body}</div>`;
+    $('coach').innerHTML = `<p class="subh"><span class="ai">AI</span> ${t('coachT')}</p><div class="model">${body}</div>${aiWarn()}`;
   } catch (e) {
     if (m !== match) return;
     $('coach').innerHTML = `<p class="subh"><span class="ai">AI</span> ${t('coachT')}</p><p class="err">${esc(e.stop ? t('stopped') : t('aiErr', { e: errText(e) }))}</p>${traceHTML(e.trace)}`;
@@ -673,12 +677,12 @@ $('followup').onsubmit = async (e) => {
     if (!inClaude()) {
       const d = await agents({ goal: 'ask', cv: cvText(), question: q, history: qa.slice(-6) }, t('agentwait'));
       qa.push({ role: 'user', text: q }, { role: 'model', text: d.answer });
-      box.insertAdjacentHTML('beforeend', traceHTML(d.trace) + md(String(d.answer || '')) + issuesHTML(d.issues));
+      box.insertAdjacentHTML('beforeend', traceHTML(d.trace) + md(String(d.answer || '')) + issuesHTML(d.issues) + aiWarn());
       return enter(box.children);
     }
     const d = await callAgent([chat[0], ...chat.slice(1).slice(-6)]); // the first message carries the CV and results
     chat.push({ role: 'model', text: d.text });
-    box.insertAdjacentHTML('beforeend', steps(d.steps) + md(String(d.text || '')));
+    box.insertAdjacentHTML('beforeend', steps(d.steps) + md(String(d.text || '')) + aiWarn());
   } catch (err) {
     chat.pop();
     box.insertAdjacentHTML('beforeend', steps(err.steps) + traceHTML(err.trace) + `<p class="err">${esc(err.stop ? t('stopped') : t('aiErr', { e: errText(err) }))}</p>`);
@@ -788,7 +792,7 @@ $('polish').onclick = async () => {
     if (team) lines.push(team);
     lines.push(added.length ? `<p class="err">${t('aiAdded', { s: esc(list(added.map(L))) })}</p>` : `<p>${t('aiClean')}</p>`);
     const items = (head, arr) => Array.isArray(arr) && arr.length ? `<p style="margin:10px 0 0"><b>${head}:</b></p><ul>${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-    lines.push(items(t('changes'), d.changes || d.notes), items(t('gaps'), d.gaps), `<p class="note">${t('checkLines')}</p>`, `<button class="chip" id="undo">${t('undo')}</button>`);
+    lines.push(items(t('changes'), d.changes || d.notes), items(t('gaps'), d.gaps), aiWarn(), `<p class="note">${t('checkLines')}</p>`, `<button class="chip" id="undo">${t('undo')}</button>`);
     $('report').innerHTML = lines.join('');
     enter($('report').children);
   } catch (e) { $('report').insertAdjacentHTML('beforeend', `<p class="err">${esc(e.stop ? t('stopped') : t('aiErr', { e: errText(e) }))}</p>`); }
