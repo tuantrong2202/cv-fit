@@ -150,6 +150,15 @@ console.log('ok free sources');
 
 // ---- agent team (api/_agents.js) with a scripted model ----
 const A = await import('./api/_agents.js');
+assert.equal(A.route('Làm sao để tự tin khi phỏng vấn?'), 'mentor', '"tự tin" is not a job question');
+assert.equal(A.route('Có tin tuyển dụng kế toán không?'), 'scout');
+{ // /api/health is locked without the right token
+  const { default: health } = await import('./api/health.js');
+  const res = { code: 0, status(c) { this.code = c; return this; }, json() { return this; } };
+  delete process.env.HEALTH_TOKEN; await health({ query: {} }, res); assert.equal(res.code, 404, 'no HEALTH_TOKEN -> 404');
+  process.env.HEALTH_TOKEN = 's3'; await health({ query: { token: 'x' } }, res); assert.equal(res.code, 404, 'wrong token -> 404');
+  delete process.env.HEALTH_TOKEN;
+}
 const call = (name, args, id = 'c1') => [{ id, type: 'function', function: { name, arguments: JSON.stringify(args) } }];
 const scripted = (replies, log = []) => async (req) => { log.push(req); const r = replies.shift(); return { message: { role: 'assistant', ...r }, provider: 'fake', model: 'm' }; };
 let log = [];

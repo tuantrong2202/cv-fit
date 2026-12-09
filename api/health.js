@@ -1,4 +1,6 @@
-// GET /api/health[?reasoning=off|low|medium|high]: is each AI source alive right now? One tiny call per source, 25 s cap each, side by side.
+// GET /api/health?token=HEALTH_TOKEN[&reasoning=off|low|medium|high]: locked: without HEALTH_TOKEN set on the server, or with a wrong token, it answers 404,
+// because every call spends one request of each free AI quota.
+// is each AI source alive right now? One tiny call per source, 25 s cap each, side by side.
 // Reports status, time and the error text only; never the keys. For Gemini it also checks the model name exists
 // and calls the native endpoint that /api/chat uses.
 import { providersFromEnv, makeChat, resetCooldown, geminiThinking, defaultReasoning, LEVELS } from './_llm.js';
@@ -41,6 +43,8 @@ async function geminiNative(key, model, lv) {
 }
 
 export default async function handler(req, res) {
+  const want = process.env.HEALTH_TOKEN;
+  if (!want || req.query?.token !== want) return res.status(404).json({ error: 'Not found' });
   const providers = providersFromEnv(), lv = LEVELS.includes(req.query?.reasoning) ? req.query.reasoning : defaultReasoning();
   resetCooldown(); // a health check should ask every source, not skip one that failed a minute ago
   const checks = providers.map((p) => timed(() => pingOpenAI(p, lv)).then((r) => ({ source: p.name, model: p.model, ...r })));

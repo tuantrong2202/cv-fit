@@ -16,7 +16,7 @@ Hybrid AI: the core runs **without AI**, in the browser; an LLM is used only for
 - `train.mjs`: measures the engine (`node train.mjs`): field classifier 78% accuracy in 5-fold cross-validation, skill lexicon covers 73% of the posts' skill lists.
 - `check.mjs`: offline self-check (`node check.mjs`), no API key needed.
 - `api/chat.js` prompt mode (CV Studio): text-only prompts go through the free-source chain first (OpenRouter, then Gemini); a CV photo, or an answer that is not JSON, goes to Gemini (60 s cap per call). Its chat mode (tools `search_jobs`, `get_job`) runs on the same free-source chain as the agent team: OpenRouter first, then Gemini. Coach notes, follow-up questions and AI tailoring go to the agent team below.
-- `api/health.js`: open `/api/health` to see whether each AI source answers right now (status, time, error; never the keys). `/api/health?try=gemini-3.5-flash-lite,...` also times other Gemini models.
+- `api/health.js`: open `/api/health?token=<HEALTH_TOKEN>` (set `HEALTH_TOKEN` on Vercel; without it the endpoint answers 404, since each call spends free quota) to see whether each AI source answers right now (status, time, error; never the keys). `&try=gemini-3.5-flash-lite,...` also times other Gemini models.
 
 ## Agent team (`api/agents.js`)
 On the web, the AI part is a small team of agents. Each has one job, its own prompt and its own tools; the offline engine is their toolbox, so the scores are computed, not guessed.
@@ -36,6 +36,7 @@ The Reviewer is plain code: it rejects job IDs that are not in the 300 posts, an
 | `LLM_BASE_URL`, `LLM_MODEL` (optional `LLM_API_KEY`) | Any OpenAI-compatible server, e.g. Ollama on your laptop: `http://localhost:11434/v1`, `qwen3:8b` |
 | `OPENROUTER_API_KEY` (optional `OPENROUTER_MODEL`, default `nvidia/nemotron-3.5-super-vl:free`) | OpenRouter free models |
 | `GEMINI_API_KEY` (optional `GEMINI_MODEL`, default `gemini-3.5-flash`) | Gemini, through its OpenAI-compatible endpoint |
+| `HEALTH_TOKEN` (optional) | Unlocks `/api/health?token=...`; unset = the endpoint is off (404) |
 | `LLM_REASONING` (optional: `off`, `low`, `medium`, `high`; default `low`) | One reasoning level for every source, sent the way each API wants it (OpenRouter `reasoning`, Gemini `reasoning_effort`, where `off` = `minimal`). CV Studio always uses `off`. A source that rejects the field is asked again without it. Every answer is cleaned the same way: no `<think>` text, no stray Chinese/Japanese/Korean characters |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq |
 
@@ -48,4 +49,4 @@ When every source is out, the page says so and the offline results keep working.
 
 Working on this with others: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The page does not store CVs on a server. Job data is a 2025 snapshot.
+Scoring runs in the browser and does not send the CV anywhere. The AI features (agents, chat, CV Studio) send the CV text to outside AI sources (OpenRouter, Google Gemini, Groq); free models may log prompts, so the page says this in the footer and under every AI answer. The app itself does not store CVs. Job data is a 2025 snapshot.

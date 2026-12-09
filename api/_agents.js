@@ -130,7 +130,7 @@ export function review({ text = '', source = null }) {
 }
 
 // ---------- router: plain code ----------
-const JOBS_Q = /\b(viec|viec lam|cong viec|job|jobs|tuyen|tin|luong|salary|pay|thanh pho|city|ha noi|hcm|ho chi minh|sai gon|da nang|o dau|where|nganh|field|cong ty|company|thuc tap|internship|full.?time|part.?time|j\d{1,3})\b/;
+const JOBS_Q = /\b(viec|viec lam|cong viec|job|jobs|tuyen|tin tuyen dung|luong|salary|pay|thanh pho|city|ha noi|hcm|ho chi minh|sai gon|da nang|o dau|where|nganh|field|cong ty|company|thuc tap|internship|full.?time|part.?time|j\d{1,3})\b/;
 export const route = (q) => (JOBS_Q.test(E.norm(q)) ? 'scout' : 'mentor');
 
 // ---------- orchestrator ----------
